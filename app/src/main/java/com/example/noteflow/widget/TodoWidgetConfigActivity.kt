@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.example.noteflow.R
 import com.example.noteflow.databinding.ActivityTodoWidgetConfigBinding
+import com.example.noteflow.util.ThemeManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ class TodoWidgetConfigActivity : AppCompatActivity() {
     private val configScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         binding = ActivityTodoWidgetConfigBinding.inflate(layoutInflater)
         setContentView(binding.root)

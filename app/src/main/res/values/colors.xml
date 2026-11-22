@@ -40,4 +40,29 @@
     <color name="widget_dark_text_primary">#F7FBF4</color>
     <color name="widget_dark_text_secondary">#C3E6D2</color>
     <color name="widget_dark_accent">#A1D3B6</color>
+
+    <!-- Vibrant blue app theme. -->
+    <color name="blue_primary">#0A66C2</color>
+    <color name="blue_on_primary">#FFFFFF</color>
+    <color name="blue_primary_container">#D6E6FF</color>
+    <color name="blue_on_primary_container">#001B3D</color>
+    <color name="blue_secondary">#3F5D7D</color>
+    <color name="blue_on_secondary">#FFFFFF</color>
+    <color name="blue_secondary_container">#D7E6F7</color>
+    <color name="blue_on_secondary_container">#0B1D33</color>
+    <color name="blue_surface">#F4F8FF</color>
+    <color name="blue_on_surface">#081C30</color>
+    <color name="blue_surface_variant">#DCE8F8</color>
+    <color name="blue_on_surface_variant">#3C526A</color>
+    <color name="blue_outline">#6E839B</color>
+    <color name="blue_outline_variant">#C3D5EA</color>
+    <color name="blue_error">#BA1A1A</color>
+    <color name="blue_on_error">#FFFFFF</color>
+    <color name="blue_navigation_bar">#0A2A4A</color>
+
+    <!-- Widget palette for the vibrant blue theme. -->
+    <color name="widget_blue_surface">#E8F2FF</color>
+    <color name="widget_blue_text_primary">#08233F</color>
+    <color name="widget_blue_text_secondary">#3F5F7F</color>
+    <color name="widget_blue_accent">#0A66C2</color>
 </resources>

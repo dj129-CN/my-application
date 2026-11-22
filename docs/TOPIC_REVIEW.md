@@ -38,7 +38,7 @@
 | **桌面小组件动态刷新** | `NoteWidgetProvider` + `RemoteViews`；笔记写入后由 `NoteRepository` 统一回调 `NoteWidgetUpdater`，通过 `AppWidgetManager.updateAppWidget()` 刷新；系统 30 分钟周期更新，WorkManager 另有 15 分钟周期兜底 | 新增、编辑、删除或同步笔记后，桌面微件的数量、最近标题、正文预览和更新时间即时变化 |
 | **小组件深度跳转联动** | `PendingIntent` 携带 `noteflow://` URI；`MainActivity` 以 `singleTop` 接收冷启动与热启动 Intent；`NavController.handleDeepLink()` 解析导航图深链 | 点击微件空白/标题区域直达最近笔记详情；点“快速记录”直达新建笔记编辑页；点“查看全部”回到笔记列表，而不是统一只打开首页 |
 | **桌面微件快捷操作** | `RemoteViews.setOnClickPendingIntent` 为微件根布局、最新笔记区、快速记录和查看全部分别绑定不同的 `PendingIntent` | 微件既是信息展示卡，也是可操作的桌面入口 |
-| **桌面微件主题联动** | 写入笔记时读取 `ThemePreferences` 的有效明暗模式，显式注入浅色/深色两套文字色和圆角背景 | 在 App 中切换主题后，主应用微件同步换装，不依赖桌面启动器的主题实现 |
+| **桌面微件主题联动** | 写入笔记时读取 `ThemePreferences` 的主题模式，通过 `WidgetTheme` 显式注入浅色/深色/活力蓝三套文字色、背景和图标 | 在 App 中切换主题后，主应用微件同步换装，不依赖桌面启动器的主题实现 |
 
 **深链目标清单**
 
@@ -63,9 +63,9 @@ RemoteViews 点击
 
 | 项目 | 说明 |
 | --- | --- |
-| 可选模式 | 跟随系统、浅色、深色 |
-| 实现方式 | `ThemePreferences` 持久化 + `AppCompatDelegate.setDefaultNightMode()`；Application 启动时恢复 |
-| 桌面联动 | 主题切换后刷新微件；微件显式使用日间/夜间两套色板，保证与 App 选择一致 |
+| 可选模式 | 浅色、深色、活力蓝 |
+| 实现方式 | `ThemePreferences` 持久化 + `ThemeManager` 在 Activity 创建前应用主题；活力蓝使用 `Theme.NoteFlow.Blue` 颜色覆盖 |
+| 桌面联动 | 主题切换后发送 `WIDGET_THEME_CHANGED` 广播，`WidgetRefreshManager` 统一下发三套微件色板 |
 | 入口 | 笔记列表页工具栏“主题”按钮，单选对话框 |
 | 价值 | 同时覆盖主应用页面、系统栏和桌面微件，避免“App 变色但微件不跟随”的割裂感 |
 
@@ -78,7 +78,7 @@ RemoteViews 点击
 | 架构 | 单 Activity + Navigation 三页面；MVVM；StateFlow 页面状态 + LiveData 一次性事件 |
 | 后台 | WorkManager 手动同步模拟任务；周期刷新微件；同步状态进度提示 |
 | 互操作 | 签名级 ContentProvider 提供跨进程笔记 CRUD；供伴生模块读取与外部同签名客户端使用 |
-| 主题 | Material 3、浅/深色资源、统一间距/圆角/文本样式 |
+| 主题 | Material 3、浅/深/活力蓝三套主题、统一间距/圆角/文本样式 |
 | 同步 | 本地解析模拟同步，写入 `SyncPreferences` 并刷新微件；网络接口可替换 |
 
 ## 3. 伴生模块功能清单与独立性说明
@@ -147,7 +147,7 @@ RemoteViews 点击
 | P1-2 | 跨应用数据协作 | 签名级 ContentProvider + 跨应用 `ContentResolver` 查询；Debug/Release authority 映射 | `NoteContentProvider.kt`、`CompanionProviderClient.kt` | 两者同签名安装后，伴生模块展示主应用最近笔记 |
 | P1-3 | 跨应用联动刷新 | 主应用发送受 `signature` 权限保护的显式包广播；伴生 `BroadcastReceiver` 触发自身微件刷新 | `CompanionBridge.kt`、`CompanionRefreshReceiver.kt`、两个 Manifest | 主应用新增笔记后，伴生微件内容随下次可见刷新 |
 | P1-4 | 安全与降级 | Provider 与刷新广播均使用签名级权限；Provider 查询失败/主应用未安装时展示独立模式 | 两个 Manifest、`CompanionProviderClient.kt` | 不同签名或未安装主应用时不崩溃、不越权读取 |
-| S-1 | 自选：动态主题切换 | SharedPreferences 保存主题模式；`AppCompatDelegate` 应用明暗模式；微件使用显式双色板 | `ThemePreferences.kt`、`NoteListFragment.kt`、`NoteWidgetUpdater.kt` | 切换深色/浅色后页面与微件同步改变 |
+| S-1 | 自选：动态主题切换 | SharedPreferences 保存浅色/深色/活力蓝；`ThemeManager` 应用 Activity 主题；微件通过 `WidgetTheme` 使用三套色板，并监听主题广播刷新 | `ThemePreferences.kt`、`ThemeManager.kt`、`WidgetTheme.kt`、`WidgetThemeChangeReceiver.kt` | 切换任一主题后页面与全部微件同步改变 |
 | F-1 | AndroidX + MVVM | Activity/Fragment -> ViewModel -> Repository -> DAO；StateFlow + LiveData | `ui/`、`repository/`、`data/local/` | 旋转屏幕、返回栈和状态恢复时页面不重复加载、不重放事件 |
 | F-2 | 本地持久化 | Room + KSP、DAO Flow、schema 导出 | `AppDatabase.kt`、`NoteDao.kt`、`app/schemas/` | 重启应用笔记仍存在；Flow 自动刷新列表 |
 | F-3 | 后台任务 | 一次性同步任务 + 周期微件刷新任务，唯一任务名去重 | `NoteSyncScheduler.kt`、`NoteSyncWorker.kt`、`WidgetRefreshWorker.kt` | 点击同步出现进度与完成提示；周期任务不重复注册 |
@@ -168,7 +168,7 @@ RemoteViews 点击
 | 只做一个桌面微件，点击统一打开首页 | 微件根区域、最新笔记、快速记录、查看全部分别绑定点位，深链直达列表/详情/新建页 | 展示“深度跳转联动”，不是简单的 Launcher 快捷方式 |
 | 主应用和小组件强耦合在一个 APK 中 | 拆出可独立安装的 `:companion` APK，主应用不依赖它 | 对应 P1“伴生模块”的独立性审核点 |
 | 伴生模块只是空壳或必须依赖主应用 | 无主应用时提供每日灵感本地模式；有主应用时自动升级为数据联动 | 同时具备独立性与生态联动，而不是伪模块 |
-| 主题切换只改 App，微件保持原样 | 主题模式显式传递到 RemoteViews，微件切换浅/深两套色板 | 动态主题落到桌面端，视觉一致 |
+| 主题切换只改 App，微件保持原样 | 主题模式显式传递到 RemoteViews，微件切换浅/深/活力蓝三套色板 | 动态主题落到桌面端，视觉一致 |
 | 直接开放 Provider 或使用明文广播 | Provider 与刷新广播均为 `signature` 权限；外部未同签名无法访问 | 演示跨进程协作时兼顾安全边界 |
 | 通用待办/时钟/天气微件 | 定位为“灵感记录”的场景化微件：最近笔记 + 快速记录 + 每日提示 | 内容主题与交互路径更贴合“拾光”品牌与目标用户 |
 | 只演示一次刷新 | 主应用写入 -> 立即刷新；WorkManager 15 分钟兜底；系统 30 分钟更新；伴生模块收到广播再刷新 | 形成主应用/伴生模块/系统三路刷新机制 |
@@ -197,7 +197,7 @@ RemoteViews 点击
    ```
 
 2. **安装顺序**：先安装 `:app`，再安装 `:companion`；两者 Debug 包使用同一调试签名。
-3. **主应用**：添加到主屏微件，写一条笔记，观察微件标题/数量/时间即时变化；切换“主题”为深色，观察 App 与微件同时切换色板。
+3. **主应用**：添加到主屏微件，写一条笔记，观察微件标题/数量/时间即时变化；切换“主题”为深色或活力蓝，观察 App 与微件同时切换色板。
 4. **深度跳转**：分别点击微件的“快速记录”、最近笔记区域、“查看全部”，验证进入新建页、详情页、列表页。
 5. **伴生模块**：打开“拾光贴士”，确认显示“已连接拾光笔记”；随后在主应用修改笔记，回到桌面观察伴生微件刷新。
 6. **独立降级**：卸载主应用（或安装不同签名构建），重新打开“拾光贴士”，确认进入独立模式且微件仍显示每日灵感。

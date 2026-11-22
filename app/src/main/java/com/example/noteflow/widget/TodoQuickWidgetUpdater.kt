@@ -12,7 +12,6 @@ import androidx.core.content.ContextCompat
 import com.example.noteflow.R
 import com.example.noteflow.data.local.AppDatabase
 import com.example.noteflow.ui.MainActivity
-import com.example.noteflow.util.ThemePreferences
 import com.example.noteflow.util.TodoDeepLinks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -76,24 +75,16 @@ object TodoQuickWidgetUpdater {
 
     private fun buildRemoteViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.todo_quick_widget)
-        val darkTheme = ThemePreferences(context).isDark(context)
-        val primaryColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_text_primary else R.color.widget_light_text_primary,
-        )
-        val secondaryColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_text_secondary else R.color.widget_light_text_secondary,
-        )
-        val accentColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_accent else R.color.widget_light_accent,
-        )
+        val palette = WidgetTheme.palette(context)
+        val mode = WidgetTheme.mode(context)
+        val primaryColor = ContextCompat.getColor(context, palette.textPrimary)
+        val secondaryColor = ContextCompat.getColor(context, palette.textSecondary)
+        val accentColor = ContextCompat.getColor(context, palette.accent)
 
         views.setInt(
             R.id.quickWidgetRoot,
             "setBackgroundResource",
-            if (darkTheme) R.drawable.bg_widget_dark else R.drawable.bg_widget_light,
+            palette.background,
         )
         views.setTextColor(R.id.quickWidgetTitle, primaryColor)
         views.setTextColor(R.id.quickBtnAdd, accentColor)
@@ -103,18 +94,9 @@ object TodoQuickWidgetUpdater {
         views.setTextColor(R.id.quickLabelList, secondaryColor)
         views.setTextColor(R.id.quickLabelComplete, secondaryColor)
 
-        views.setImageViewResource(
-            R.id.quickIconAdd,
-            if (darkTheme) R.drawable.ic_todo_quick_add_dark else R.drawable.ic_todo_quick_add,
-        )
-        views.setImageViewResource(
-            R.id.quickIconList,
-            if (darkTheme) R.drawable.ic_todo_quick_list_dark else R.drawable.ic_todo_quick_list,
-        )
-        views.setImageViewResource(
-            R.id.quickIconComplete,
-            if (darkTheme) R.drawable.ic_todo_quick_complete_dark else R.drawable.ic_todo_quick_complete,
-        )
+        views.setImageViewResource(R.id.quickIconAdd, WidgetTheme.quickAddIcon(mode))
+        views.setImageViewResource(R.id.quickIconList, WidgetTheme.quickListIcon(mode))
+        views.setImageViewResource(R.id.quickIconComplete, WidgetTheme.quickCompleteIcon(mode))
 
         // Quick add → deep link to new todo editor
         views.setOnClickPendingIntent(

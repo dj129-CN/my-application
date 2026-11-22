@@ -29,10 +29,10 @@
 - Room 持久化 + Flow 响应式列表
 - MVVM：StateFlow 页面状态 + LiveData 一次性事件
 - Navigation 单 Activity 多 Fragment 导航（待办 3 页 + 原有笔记 3 页）
-- Material 3 日夜主题
+- Material 3 主题：浅色 / 深色 / 活力蓝，可一键切换
 - **必做：主屏微件动态刷新**（写入即更新 + WorkManager 周期兜底 + 系统周期更新）
 - **必做：微件深度跳转联动**（列表、最近笔记详情、新建笔记、查看全部使用不同深链）
-- **自选：动态主题切换**（跟随系统 / 浅色 / 深色，主应用与微件同步换色）
+- **自选：全局动态主题**（浅色 / 深色 / 活力蓝，主应用与全部桌面微件同步换色）
 - 笔记与待办签名级 ContentProvider
 - WorkManager 手动同步模拟任务
 
@@ -81,9 +81,18 @@
 - 严格使用 RemoteViews 实现：今日待办总数、最近一条标题、刷新按钮
 - 配置 Activity：添加时选择分类（全部 / 已完成 / 未完成），保存后立即生效
 - 初始化时从 Room 读取数据并按分类 + 今日过滤渲染
-- 支持浅色/深色主题跟随应用设置；适配 4×1 尺寸与不同启动器
+- 支持浅色/深色/活力蓝主题，微件读取同一主题配置；适配 4×1 尺寸与不同启动器
 - 刷新按钮通过广播触发单实例更新；删除微件时清理对应配置
 - 详细说明：[docs/TODO_WIDGET.md](docs/TODO_WIDGET.md)
+
+### 全局动态主题（`:app`，本阶段新增）
+
+- 三套内置主题：浅色、深色、活力蓝；`ThemePreferences` 用 SharedPreferences 保存当前选择
+- `ThemeManager` 在 Activity `onCreate` 前应用主题；活力蓝通过 `Theme.NoteFlow.Blue` 覆盖 Material 3 颜色角色
+- 设置页与笔记列表主题弹窗均可一键切换；切换后 Activity 即时重建，所有页面同步生效
+- `WidgetTheme` 统一映射三套微件色板（背景、主/次文字、强调色与图标）
+- 主题切换后发送 `com.example.noteflow.action.WIDGET_THEME_CHANGED` 广播，`WidgetThemeChangeReceiver` 触发 `WidgetRefreshManager.refreshAll()`，所有微件同步刷新
+- 详细说明：[docs/THEME.md](docs/THEME.md)
 
 ## 深度链接
 
@@ -111,7 +120,7 @@ adb shell am start -a android.intent.action.VIEW `
 - 点击根区域/查看全部 → 笔记列表
 - 点击最近笔记 → 指定详情
 - 点击快速记录 → 新建笔记
-- 切换 App 主题后微件使用相应浅色/深色色板
+- 切换 App 主题后微件同步使用对应主题色板
 - 系统 `updatePeriodMillis` 30 分钟；WorkManager 15 分钟兜底；每次写入即时刷新
 
 添加方式：长按桌面 → 小组件 → 拾光笔记 · 微件。
@@ -188,7 +197,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 关键设计：
 
 - 主应用数据写入统一走 `NoteRepository`，写入回调刷新主微件、通知 ContentResolver、向伴生模块发送刷新广播。
-- `NoteWidgetUpdater` 在后台构建 RemoteViews，按用户主题选择浅/深色板，绑定 4 个独立点击区域。
+- `NoteWidgetUpdater` 在后台构建 RemoteViews，通过 `WidgetTheme` 读取三套主题色板，绑定 4 个独立点击区域。
 - `MainActivity` 统一处理 `noteflow://` 深链，`nav_graph.xml` 将 URI 映射到列表/详情/编辑页。
 - 伴生模块没有 `:app` 编译依赖，仅在运行时通过公开契约协作；独立模式是一等路径，而不是异常兜底。
 - Provider 与刷新广播都使用签名级权限，避免跨应用暴露笔记数据。
@@ -230,7 +239,8 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │   ├── TODO_DATA_LAYER.md              # 待办数据层说明
 │   ├── TODO_PROVIDER.md                # Todo ContentProvider 与测试说明
 │   ├── TODO_UI.md                      # 待办页面与业务闭环说明
-│   └── TODO_WIDGET.md                  # 4×1 待办桌面微件说明
+│   ├── TODO_WIDGET.md                  # 4×1 待办桌面微件说明
+│   └── THEME.md                        # 全局动态主题与微件联动说明
 ├── gradle/libs.versions.toml           # 统一版本目录
 ├── gradle/wrapper/
 ├── build.gradle.kts
@@ -242,8 +252,8 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 
 ## 主题与代码风格
 
-- 主题入口：主应用 `Theme.NoteFlow`，伴生模块 `Theme.NoteFlowCompanion`，父主题均为 `Theme.Material3.DayNight.NoActionBar`。
-- 颜色：`values/colors.xml` + `values-night/colors.xml`；主微件额外使用显式浅/深色板，确保跟随 App 主题。
+- 主题入口：主应用 `Theme.NoteFlow`（浅/深）+ `Theme.NoteFlow.Blue`（活力蓝），伴生模块 `Theme.NoteFlowCompanion`。
+- 颜色：`values/colors.xml` + `values-night/colors.xml`；微件使用 `WidgetTheme` 的三套显式色板，与 App 选择保持一致。
 - 工具：`gradle/libs.versions.toml` 集中管理 SDK、依赖和插件版本；KSP 处理 Room。
 - 格式：`.editorconfig` 统一 UTF-8、LF、4 空格、120 列。
 - 分层：UI 不直接访问 SQLite；Room 写入使用协程；Fragment 使用 `viewLifecycleOwner` 收集状态。
@@ -257,7 +267,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 :app:assembleDebug            BUILD SUCCESSFUL
 :app:assembleDebugAndroidTest BUILD SUCCESSFUL
 :companion:assembleDebug      BUILD SUCCESSFUL
-:app:testDebugUnitTest        6 tests, 0 failures
+:app:testDebugUnitTest        8 tests, 0 failures
 TodoContentProviderTest       2 tests, 0 failures（跨进程）
 :app:lintDebug                No issues found
 :companion:lintDebug          No issues found

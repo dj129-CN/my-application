@@ -153,6 +153,15 @@
                 <action android:name="com.example.noteflow.action.WIDGET_DATA_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Theme changes are broadcast to refresh every widget's RemoteViews. -->
+        <receiver
+            android:name=".widget.WidgetThemeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.noteflow.action.WIDGET_THEME_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -7,6 +7,7 @@ import androidx.navigation.fragment.NavHostFragment
 import com.example.noteflow.R
 import com.example.noteflow.databinding.ActivityMainBinding
 import com.example.noteflow.util.NoteDeepLinks
+import com.example.noteflow.util.ThemeManager
 import com.example.noteflow.util.TodoDeepLinks
 
 /**
@@ -18,6 +19,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyActivityTheme(this)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)

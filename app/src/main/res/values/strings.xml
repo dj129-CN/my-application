@@ -22,9 +22,9 @@
     <string name="action_confirm_delete">删除</string>
 
     <string name="theme_dialog_title">选择主题</string>
-    <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="theme_blue">活力蓝</string>
 
     <string name="search_hint">搜索标题或正文</string>
     <string name="list_empty_title">还没有笔记</string>
@@ -94,9 +94,9 @@
     <string name="todo_settings_title">设置</string>
     <string name="todo_settings_intro">调整界面主题，查看桌面小组件使用方式。待办数据保存在本地 Room。</string>
     <string name="todo_settings_theme_title">外观主题</string>
-    <string name="todo_settings_theme_summary">主题会同步应用到应用界面和桌面微件。</string>
+    <string name="todo_settings_theme_summary">浅色、深色与活力蓝会同步应用到应用界面和桌面微件。</string>
     <string name="todo_settings_widget_title">桌面小组件</string>
-    <string name="todo_settings_widget_body">1. 长按桌面空白处，进入「小组件」。\n2. 选择「拾光待办 · 微件」或「拾光笔记 · 微件」，拖到桌面。\n3. 待办微件展示今日待办总数与最近一条标题；笔记微件展示笔记摘要。\n4. 修改主题后，可刷新微件查看新的浅色/深色色板。</string>
+    <string name="todo_settings_widget_body">1. 长按桌面空白处，进入「小组件」。\n2. 选择「拾光待办 · 微件」或「拾光笔记 · 微件」，拖到桌面。\n3. 待办微件展示今日待办总数与最近一条标题；笔记微件展示笔记摘要。\n4. 修改主题后，可刷新微件查看新的主题色板。</string>
     <string name="todo_settings_widget_refresh">刷新桌面组件</string>
     <string name="todo_settings_widget_refreshed">已请求刷新桌面组件</string>
     <string name="todo_settings_notes_title">原有笔记模块</string>

@@ -73,7 +73,7 @@ TodoEditFragment
 
 ## 6. 设置页
 
-- 主题：跟随系统 / 浅色 / 深色，复用 `ThemePreferences` 和 `AppCompatDelegate`。
+- 主题：浅色 / 深色 / 活力蓝，由 `ThemeManager` 统一应用；切换后 Activity 重建，所有页面即时生效。
 - 小组件说明：桌面添加步骤、刷新入口、主题同步说明。
 - 待办数据目前保存在应用内 Room，不写入桌面微件。
 - 保留进入原有笔记列表的入口。

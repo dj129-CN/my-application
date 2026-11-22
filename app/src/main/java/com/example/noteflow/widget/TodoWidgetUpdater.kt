@@ -12,7 +12,6 @@ import com.example.noteflow.R
 import com.example.noteflow.data.local.AppDatabase
 import com.example.noteflow.data.local.TodoEntity
 import com.example.noteflow.ui.MainActivity
-import com.example.noteflow.util.ThemePreferences
 import com.example.noteflow.util.TodoDeepLinks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -105,32 +104,22 @@ object TodoWidgetUpdater {
         appWidgetId: Int,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.todo_widget)
-        val darkTheme = ThemePreferences(context).isDark(context)
-        val primaryColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_text_primary else R.color.widget_light_text_primary,
-        )
-        val secondaryColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_text_secondary else R.color.widget_light_text_secondary,
-        )
-        val accentColor = ContextCompat.getColor(
-            context,
-            if (darkTheme) R.color.widget_dark_accent else R.color.widget_light_accent,
-        )
+        val palette = WidgetTheme.palette(context)
+        val mode = WidgetTheme.mode(context)
+        val primaryColor = ContextCompat.getColor(context, palette.textPrimary)
+        val secondaryColor = ContextCompat.getColor(context, palette.textSecondary)
 
         views.setInt(
             R.id.todoWidgetRoot,
             "setBackgroundResource",
-            if (darkTheme) R.drawable.bg_widget_dark else R.drawable.bg_widget_light,
+            palette.background,
         )
         views.setTextColor(R.id.todoWidgetCount, primaryColor)
         views.setTextColor(R.id.todoWidgetTitle, primaryColor)
         views.setTextColor(R.id.todoWidgetLabel, secondaryColor)
-        views.setTextColor(R.id.todoWidgetRefresh, accentColor)
         views.setImageViewResource(
             R.id.todoWidgetRefresh,
-            if (darkTheme) R.drawable.ic_todo_widget_refresh_dark else R.drawable.ic_todo_widget_refresh_light,
+            WidgetTheme.refreshIcon(mode),
         )
 
         val count = todos.size

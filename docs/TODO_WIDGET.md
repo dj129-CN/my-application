@@ -65,7 +65,7 @@ Manifest 注册：
 - 最新标题 = 过滤后第一条的 `title`（已按创建时间倒序）
 - 无数据时显示「暂无待办」
 
-RemoteViews 根据 `ThemePreferences.isDark()` 切换浅/深色背景和文字颜色，刷新图标也随主题切换资源。
+RemoteViews 通过 `WidgetTheme` 读取浅色/深色/活力蓝三套色板，切换背景、主/次文字和刷新图标资源。
 
 ## 5. 刷新按钮
 
@@ -95,4 +95,4 @@ aapt dump xmltree app-debug.apk AndroidManifest.xml | grep APPWIDGET_CONFIGURE
 3. 选择「未完成」→ 保存
 4. 微件显示今日未完成待办数量与最新标题
 5. 点击刷新按钮，数据重新加载
-6. 切换应用主题为深色，微件颜色同步变化
+6. 切换应用主题为深色或活力蓝，微件颜色同步变化

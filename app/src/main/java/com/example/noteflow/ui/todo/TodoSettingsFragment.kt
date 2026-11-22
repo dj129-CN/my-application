@@ -4,14 +4,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.noteflow.R
 import com.example.noteflow.databinding.FragmentTodoSettingsBinding
+import com.example.noteflow.util.ThemeManager
 import com.example.noteflow.util.ThemeMode
 import com.example.noteflow.util.ThemePreferences
-import com.example.noteflow.widget.NoteWidgetUpdater
+import com.example.noteflow.widget.WidgetRefreshManager
 import com.google.android.material.snackbar.Snackbar
 
 class TodoSettingsFragment : Fragment() {
@@ -42,9 +42,9 @@ class TodoSettingsFragment : Fragment() {
 
         binding.themeGroup.check(
             when (themePreferences.mode) {
-                ThemeMode.SYSTEM -> R.id.themeSystemButton
                 ThemeMode.LIGHT -> R.id.themeLightButton
                 ThemeMode.DARK -> R.id.themeDarkButton
+                ThemeMode.BLUE -> R.id.themeBlueButton
             },
         )
 
@@ -52,20 +52,18 @@ class TodoSettingsFragment : Fragment() {
         // not trigger an unnecessary activity recreation.
         binding.themeGroup.setOnCheckedChangeListener { _, checkedId ->
             val mode = when (checkedId) {
-                R.id.themeSystemButton -> ThemeMode.SYSTEM
                 R.id.themeLightButton -> ThemeMode.LIGHT
                 R.id.themeDarkButton -> ThemeMode.DARK
+                R.id.themeBlueButton -> ThemeMode.BLUE
                 else -> return@setOnCheckedChangeListener
             }
             if (mode == themePreferences.mode) return@setOnCheckedChangeListener
 
-            themePreferences.mode = mode
-            NoteWidgetUpdater.requestUpdate(requireContext())
-            AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+            ThemeManager.switchTheme(requireActivity(), mode)
         }
 
         binding.refreshWidgetButton.setOnClickListener {
-            NoteWidgetUpdater.requestUpdate(requireContext())
+            WidgetRefreshManager.refreshAll(requireContext())
             Snackbar.make(
                 binding.root,
                 R.string.todo_settings_widget_refreshed,
