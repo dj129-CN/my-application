@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import com.example.noteflow.data.work.WidgetRefreshScheduler
+import com.example.noteflow.util.SyncNotification
 import com.example.noteflow.util.ThemePreferences
 import com.example.noteflow.widget.NoteWidgetProvider
 import com.example.noteflow.widget.NoteWidgetUpdater
@@ -38,6 +39,8 @@ class NoteFlowApp : Application() {
         container = AppContainer(this)
 
         if (mainProcess) {
+            SyncNotification.ensureChannel(this)
+
             // Register all widget types with the unified refresh manager.
             WidgetRefreshManager.register(NoteWidgetProvider::class.java) { ctx ->
                 NoteWidgetUpdater.updateAll(ctx)

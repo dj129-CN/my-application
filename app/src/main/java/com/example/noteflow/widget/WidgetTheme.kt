@@ -9,6 +9,7 @@ import com.example.noteflow.util.ThemePreferences
 
 data class WidgetPalette(
     @DrawableRes val background: Int,
+    @DrawableRes val statusBackground: Int,
     @ColorRes val textPrimary: Int,
     @ColorRes val textSecondary: Int,
     @ColorRes val accent: Int,
@@ -25,18 +26,21 @@ object WidgetTheme {
     fun palette(context: Context): WidgetPalette = when (mode(context)) {
         ThemeMode.LIGHT -> WidgetPalette(
             background = R.drawable.bg_widget_light,
+            statusBackground = R.drawable.bg_widget_status_light,
             textPrimary = R.color.widget_light_text_primary,
             textSecondary = R.color.widget_light_text_secondary,
             accent = R.color.widget_light_accent,
         )
         ThemeMode.DARK -> WidgetPalette(
             background = R.drawable.bg_widget_dark,
+            statusBackground = R.drawable.bg_widget_status_dark,
             textPrimary = R.color.widget_dark_text_primary,
             textSecondary = R.color.widget_dark_text_secondary,
             accent = R.color.widget_dark_accent,
         )
         ThemeMode.BLUE -> WidgetPalette(
             background = R.drawable.bg_widget_blue,
+            statusBackground = R.drawable.bg_widget_status_blue,
             textPrimary = R.color.widget_blue_text_primary,
             textSecondary = R.color.widget_blue_text_secondary,
             accent = R.color.widget_blue_accent,

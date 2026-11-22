@@ -67,6 +67,21 @@ Manifest 注册：
 
 RemoteViews 通过 `WidgetTheme` 读取浅色/深色/活力蓝三套色板，切换背景、主/次文字和刷新图标资源。
 
+### 4.1 空数据与加载失败占位
+
+三个微件都使用同一套状态色板（`WidgetTheme.statusBackground` + accent 文字）：
+
+| 微件 | 空数据 | 加载失败 |
+| --- | --- | --- |
+| 笔记微件 | 标题「还没有笔记」+ 状态 chip「点按新建第一条」 | 标题「小组件加载失败」+ 状态 chip「点按重试」，隐藏快捷操作 |
+| 4×1 待办 | 计数 0 + 标题「暂无待办」+ chip「点按新增」 | 计数「—」+ 标题「加载失败」+ chip「点按重试」 |
+| 2×2 快捷 | 顶部 chip「暂无待办 · 点按新增」 | 顶部 chip「加载失败 · 点按刷新」 |
+
+- 失败态由 updater 捕获 Room/构建异常后主动渲染，不会把旧内容留在桌面上。
+- 错误态点按根布局或状态 chip 会发送 `WIDGET_DATA_CHANGED`，经 `WidgetRefreshManager.refreshAll()` 重试。
+- 空态点按标题/chip 复用 `todo://app/add` 或 `noteflow://open/editor?noteId=-1`。
+- 2×2 快捷微件现在会查询待办总数，因此也有空数据占位；按钮本身始终可用。
+
 ## 5. 刷新按钮
 
 - 点击发送广播 `com.example.noteflow.action.TODO_WIDGET_REFRESH`，携带 `EXTRA_APPWIDGET_ID`
@@ -96,3 +111,4 @@ aapt dump xmltree app-debug.apk AndroidManifest.xml | grep APPWIDGET_CONFIGURE
 4. 微件显示今日未完成待办数量与最新标题
 5. 点击刷新按钮，数据重新加载
 6. 切换应用主题为深色或活力蓝，微件颜色同步变化
+7. 清空待办后刷新：微件显示空数据占位；模拟数据库异常时显示错误占位并可点按重试

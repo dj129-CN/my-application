@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.example.noteflow.R
@@ -34,6 +35,7 @@ object TodoQuickWidgetUpdater {
     private const val REQUEST_ADD_BASE = 800
     private const val REQUEST_LIST_BASE = 810
     private const val REQUEST_COMPLETE_BASE = 820
+    private const val REQUEST_STATUS_RETRY = 830
 
     fun requestUpdate(context: Context) {
         val appContext = context.applicationContext
@@ -67,13 +69,25 @@ object TodoQuickWidgetUpdater {
         manager: AppWidgetManager,
         widgetIds: IntArray,
     ) {
-        val views = buildRemoteViews(context)
+        val views = try {
+            val count = AppDatabase.getInstance(context).todoDao().count()
+            buildRemoteViews(context, count, error = false)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Throwable) {
+            Log.e(TAG, "Unable to load quick widget state; showing error state", throwable)
+            buildRemoteViews(context, 0, error = true)
+        }
         widgetIds.forEach { widgetId ->
             manager.updateAppWidget(widgetId, views)
         }
     }
 
-    private fun buildRemoteViews(context: Context): RemoteViews {
+    private fun buildRemoteViews(
+        context: Context,
+        todoCount: Int,
+        error: Boolean,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.todo_quick_widget)
         val palette = WidgetTheme.palette(context)
         val mode = WidgetTheme.mode(context)
@@ -93,6 +107,38 @@ object TodoQuickWidgetUpdater {
         views.setTextColor(R.id.quickLabelAdd, secondaryColor)
         views.setTextColor(R.id.quickLabelList, secondaryColor)
         views.setTextColor(R.id.quickLabelComplete, secondaryColor)
+        views.setTextColor(R.id.quickWidgetStatus, accentColor)
+        views.setInt(
+            R.id.quickWidgetStatus,
+            "setBackgroundResource",
+            palette.statusBackground,
+        )
+
+        when {
+            error -> {
+                views.setTextViewText(
+                    R.id.quickWidgetStatus,
+                    context.getString(R.string.quick_widget_error),
+                )
+                views.setViewVisibility(R.id.quickWidgetStatus, View.VISIBLE)
+                views.setOnClickPendingIntent(
+                    R.id.quickWidgetStatus,
+                    retryPendingIntent(context),
+                )
+            }
+            todoCount == 0 -> {
+                views.setTextViewText(
+                    R.id.quickWidgetStatus,
+                    context.getString(R.string.quick_widget_empty),
+                )
+                views.setViewVisibility(R.id.quickWidgetStatus, View.VISIBLE)
+                views.setOnClickPendingIntent(
+                    R.id.quickWidgetStatus,
+                    deepLinkPendingIntent(context, TodoDeepLinks.ADD, REQUEST_ADD_BASE),
+                )
+            }
+            else -> views.setViewVisibility(R.id.quickWidgetStatus, View.GONE)
+        }
 
         views.setImageViewResource(R.id.quickIconAdd, WidgetTheme.quickAddIcon(mode))
         views.setImageViewResource(R.id.quickIconList, WidgetTheme.quickListIcon(mode))
@@ -123,6 +169,18 @@ object TodoQuickWidgetUpdater {
         views.setOnClickPendingIntent(R.id.quickBtnComplete, completePendingIntent)
 
         return views
+    }
+
+    private fun retryPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, WidgetDataChangeReceiver::class.java).apply {
+            action = WidgetDataChangeReceiver.ACTION_DATA_CHANGED
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQUEST_STATUS_RETRY,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun deepLinkPendingIntent(

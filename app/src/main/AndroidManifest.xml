@@ -22,6 +22,12 @@
 
     <uses-permission android:name="com.example.noteflow.companion.permission.REFRESH_WIDGET" />
 
+    <!-- Optional capabilities: core notes/todos work even when denied. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <application
         android:name=".NoteFlowApp"
         android:allowBackup="true"
@@ -62,6 +68,11 @@
                     android:host="app"
                     android:scheme="todo" />
             </intent-filter>
+
+            <!-- Static shortcuts: 新增待办 / 今日待办. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!--

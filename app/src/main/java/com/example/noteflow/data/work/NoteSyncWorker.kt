@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.noteflow.data.local.AppDatabase
 import com.example.noteflow.data.local.SyncPreferences
+import com.example.noteflow.util.SyncNotification
 import com.example.noteflow.widget.NoteWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -25,11 +26,13 @@ class NoteSyncWorker(
             val noteCount = AppDatabase.getInstance(applicationContext).noteDao().count()
             SyncPreferences(applicationContext).recordSync(noteCount)
             NoteWidgetUpdater.updateAll(applicationContext)
+            SyncNotification.showResult(applicationContext, noteCount, success = true)
             Result.success()
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
             Log.e(TAG, "Sync failed", throwable)
+            SyncNotification.showResult(applicationContext, 0, success = false)
             Result.failure()
         }
     }

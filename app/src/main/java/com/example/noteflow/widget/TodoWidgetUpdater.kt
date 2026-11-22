@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.example.noteflow.R
@@ -71,15 +72,34 @@ object TodoWidgetUpdater {
         manager: AppWidgetManager,
         widgetIds: IntArray,
     ) {
-        val dao = AppDatabase.getInstance(context).todoDao()
-        val allTodos = dao.queryAllNewestFirst()
-        val todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val todayEnd = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val rendered = try {
+            val dao = AppDatabase.getInstance(context).todoDao()
+            val allTodos = dao.queryAllNewestFirst()
+            val todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
+                .toInstant().toEpochMilli()
+            val todayEnd = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault())
+                .toInstant().toEpochMilli()
 
-        widgetIds.forEach { widgetId ->
-            val category = TodoWidgetPrefs.getCategory(context, widgetId)
-            val filtered = filterTodos(allTodos, category, todayStart, todayEnd)
-            val views = buildRemoteViews(context, filtered, widgetId)
+            widgetIds.map { widgetId ->
+                val category = TodoWidgetPrefs.getCategory(context, widgetId)
+                val filtered = filterTodos(allTodos, category, todayStart, todayEnd)
+                widgetId to buildRemoteViews(context, filtered, widgetId)
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Throwable) {
+            Log.e(TAG, "Unable to load todos for widget; showing error state", throwable)
+            widgetIds.map { widgetId ->
+                widgetId to buildRemoteViews(
+                    context = context,
+                    todos = emptyList(),
+                    appWidgetId = widgetId,
+                    error = true,
+                )
+            }
+        }
+
+        rendered.forEach { (widgetId, views) ->
             manager.updateAppWidget(widgetId, views)
         }
     }
@@ -102,12 +122,14 @@ object TodoWidgetUpdater {
         context: Context,
         todos: List<TodoEntity>,
         appWidgetId: Int,
+        error: Boolean = false,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.todo_widget)
         val palette = WidgetTheme.palette(context)
         val mode = WidgetTheme.mode(context)
         val primaryColor = ContextCompat.getColor(context, palette.textPrimary)
         val secondaryColor = ContextCompat.getColor(context, palette.textSecondary)
+        val accentColor = ContextCompat.getColor(context, palette.accent)
 
         views.setInt(
             R.id.todoWidgetRoot,
@@ -117,38 +139,61 @@ object TodoWidgetUpdater {
         views.setTextColor(R.id.todoWidgetCount, primaryColor)
         views.setTextColor(R.id.todoWidgetTitle, primaryColor)
         views.setTextColor(R.id.todoWidgetLabel, secondaryColor)
+        views.setTextColor(R.id.todoWidgetStatus, accentColor)
+        views.setInt(
+            R.id.todoWidgetStatus,
+            "setBackgroundResource",
+            palette.statusBackground,
+        )
         views.setImageViewResource(
             R.id.todoWidgetRefresh,
             WidgetTheme.refreshIcon(mode),
         )
 
-        val count = todos.size
-        views.setTextViewText(
-            R.id.todoWidgetCount,
-            context.getString(R.string.todo_widget_count_format, count),
-        )
-
         val latest = todos.firstOrNull()
-        if (latest == null) {
-            views.setTextViewText(
-                R.id.todoWidgetTitle,
-                context.getString(R.string.todo_widget_empty),
-            )
-        } else {
-            views.setTextViewText(R.id.todoWidgetTitle, latest.title)
+        when {
+            error -> {
+                views.setTextViewText(
+                    R.id.todoWidgetCount,
+                    context.getString(R.string.todo_widget_error_count),
+                )
+                views.setTextViewText(
+                    R.id.todoWidgetTitle,
+                    context.getString(R.string.todo_widget_error_title),
+                )
+                views.setTextViewText(
+                    R.id.todoWidgetStatus,
+                    context.getString(R.string.todo_widget_error_action),
+                )
+                views.setViewVisibility(R.id.todoWidgetStatus, View.VISIBLE)
+            }
+            latest == null -> {
+                views.setTextViewText(
+                    R.id.todoWidgetCount,
+                    context.getString(R.string.todo_widget_count_format, 0),
+                )
+                views.setTextViewText(
+                    R.id.todoWidgetTitle,
+                    context.getString(R.string.todo_widget_empty),
+                )
+                views.setTextViewText(
+                    R.id.todoWidgetStatus,
+                    context.getString(R.string.todo_widget_empty_action),
+                )
+                views.setViewVisibility(R.id.todoWidgetStatus, View.VISIBLE)
+            }
+            else -> {
+                views.setTextViewText(
+                    R.id.todoWidgetCount,
+                    context.getString(R.string.todo_widget_count_format, todos.size),
+                )
+                views.setTextViewText(R.id.todoWidgetTitle, latest.title)
+                views.setViewVisibility(R.id.todoWidgetStatus, View.GONE)
+            }
         }
 
         // Refresh button → broadcast to provider
-        val refreshIntent = Intent(context, TodoWidgetProvider::class.java).apply {
-            action = ACTION_REFRESH
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-        }
-        val refreshPendingIntent = PendingIntent.getBroadcast(
-            context,
-            REQUEST_REFRESH_BASE + appWidgetId,
-            refreshIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val refreshPendingIntent = refreshPendingIntent(context, appWidgetId)
         views.setOnClickPendingIntent(R.id.todoWidgetRefresh, refreshPendingIntent)
 
         // Count/label area → open todo list
@@ -159,16 +204,37 @@ object TodoWidgetUpdater {
         )
         views.setOnClickPendingIntent(R.id.todoWidgetCountGroup, listPendingIntent)
 
-        // Title area → open detail (or add if no latest)
-        val detailUri = latest?.let { TodoDeepLinks.detail(it.id) } ?: TodoDeepLinks.ADD
-        val detailPendingIntent = deepLinkPendingIntent(
-            context,
-            detailUri,
-            REQUEST_DETAIL_BASE + appWidgetId,
-        )
-        views.setOnClickPendingIntent(R.id.todoWidgetTitle, detailPendingIntent)
+        if (error) {
+            views.setOnClickPendingIntent(R.id.todoWidgetTitle, refreshPendingIntent)
+            views.setOnClickPendingIntent(R.id.todoWidgetTitleGroup, refreshPendingIntent)
+            views.setOnClickPendingIntent(R.id.todoWidgetStatus, refreshPendingIntent)
+        } else {
+            // Title area → open detail (or add if no latest)
+            val detailUri = latest?.let { TodoDeepLinks.detail(it.id) } ?: TodoDeepLinks.ADD
+            val detailPendingIntent = deepLinkPendingIntent(
+                context,
+                detailUri,
+                REQUEST_DETAIL_BASE + appWidgetId,
+            )
+            views.setOnClickPendingIntent(R.id.todoWidgetTitle, detailPendingIntent)
+            views.setOnClickPendingIntent(R.id.todoWidgetTitleGroup, detailPendingIntent)
+            views.setOnClickPendingIntent(R.id.todoWidgetStatus, detailPendingIntent)
+        }
 
         return views
+    }
+
+    private fun refreshPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+        val refreshIntent = Intent(context, TodoWidgetProvider::class.java).apply {
+            action = ACTION_REFRESH
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQUEST_REFRESH_BASE + appWidgetId,
+            refreshIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun deepLinkPendingIntent(

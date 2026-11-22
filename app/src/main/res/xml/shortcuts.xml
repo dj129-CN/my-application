@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reuses the todo://app/add deep link handled by MainActivity/NavController. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_todo"
+        android:shortcutShortLabel="@string/shortcut_new_todo_short"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="new_todo"
+        android:shortcutLongLabel="@string/shortcut_new_todo_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="todo://app/add" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+
+    <!-- Reuses the todo://app/list deep link handled by MainActivity/NavController. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_today_todo"
+        android:shortcutShortLabel="@string/shortcut_today_todo_short"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="today_todo"
+        android:shortcutLongLabel="@string/shortcut_today_todo_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="todo://app/list" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+
+</shortcuts>

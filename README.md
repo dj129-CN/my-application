@@ -33,6 +33,8 @@
 - **必做：主屏微件动态刷新**（写入即更新 + WorkManager 周期兜底 + 系统周期更新）
 - **必做：微件深度跳转联动**（列表、最近笔记详情、新建笔记、查看全部使用不同深链）
 - **自选：全局动态主题**（浅色 / 深色 / 活力蓝，主应用与全部桌面微件同步换色）
+- **静态快捷方式**：长按应用图标 → 新增待办 / 今日待办，复用 `todo://app/add` 与 `todo://app/list`
+- **权限降级**：通知权限缺失只跳过同步通知；存储权限缺失时备份自动落盘到应用私有目录
 - 笔记与待办签名级 ContentProvider
 - WorkManager 手动同步模拟任务
 
@@ -94,6 +96,25 @@
 - 主题切换后发送 `com.example.noteflow.action.WIDGET_THEME_CHANGED` 广播，`WidgetThemeChangeReceiver` 触发 `WidgetRefreshManager.refreshAll()`，所有微件同步刷新
 - 详细说明：[docs/THEME.md](docs/THEME.md)
 
+### 桌面静态快捷方式
+
+- `res/xml/shortcuts.xml` 声明两个静态快捷方式：`new_todo`（新增待办）、`today_todo`（今日待办）
+- 快捷方式 Intent 使用 `android.intent.action.VIEW` + `todo://app/add` / `todo://app/list`，不重复实现导航逻辑
+- `MainActivity` 的 `android.app.shortcuts` meta-data 注册；安装后长按应用图标即可看到
+- 快捷方式入口与微件、深链共用同一套 `MainActivity + NavController` 分发
+
+### 权限降级
+
+| 权限 | 用途 | 未授权时的降级 |
+| --- | --- | --- |
+| `POST_NOTIFICATIONS` | 同步完成/失败通知 | 同步仍执行，仅跳过通知；设置页提供开启入口 |
+| `WRITE_EXTERNAL_STORAGE`（仅 API 26-28） | 备份写入公共下载目录 | 自动写入应用私有目录，功能不中断 |
+
+- API 29+ 使用 `MediaStore.Downloads`，无需存储权限。
+- 「导出本地备份」会生成包含笔记与待办的 JSON；优先公共下载目录，失败/无权限时回退应用私有目录。
+- 设置页「权限与降级」卡片实时展示通知/存储状态，并解释降级行为。
+- 详细说明：[docs/PERMISSIONS.md](docs/PERMISSIONS.md)
+
 ## 深度链接
 
 主应用 Manifest 注册 `noteflow://open`，`MainActivity` 使用 `singleTop` 接收冷启动/热启动 Intent，再交给 `NavController.handleDeepLink()`。
@@ -121,6 +142,7 @@ adb shell am start -a android.intent.action.VIEW `
 - 点击最近笔记 → 指定详情
 - 点击快速记录 → 新建笔记
 - 切换 App 主题后微件同步使用对应主题色板
+- 空数据展示「还没有笔记」占位；加载失败展示错误占位，点按可重试
 - 系统 `updatePeriodMillis` 30 分钟；WorkManager 15 分钟兜底；每次写入即时刷新
 
 添加方式：长按桌面 → 小组件 → 拾光笔记 · 微件。
@@ -240,7 +262,8 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │   ├── TODO_PROVIDER.md                # Todo ContentProvider 与测试说明
 │   ├── TODO_UI.md                      # 待办页面与业务闭环说明
 │   ├── TODO_WIDGET.md                  # 4×1 待办桌面微件说明
-│   └── THEME.md                        # 全局动态主题与微件联动说明
+│   ├── THEME.md                        # 全局动态主题与微件联动说明
+│   └── PERMISSIONS.md                  # 通知/存储权限降级与备份说明
 ├── gradle/libs.versions.toml           # 统一版本目录
 ├── gradle/wrapper/
 ├── build.gradle.kts
