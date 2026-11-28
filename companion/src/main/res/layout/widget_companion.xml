@@ -46,7 +46,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:text="@string/companion_widget_local_title"
+            android:text="@string/companion_widget_disconnected_title"
             android:textColor="@color/companion_widget_text_primary"
             android:textSize="19sp" />
 
@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="@string/companion_widget_local_footer"
+        android:text="@string/companion_widget_disconnected_footer"
         android:textColor="@color/companion_widget_text_secondary"
         android:textSize="11sp" />
 

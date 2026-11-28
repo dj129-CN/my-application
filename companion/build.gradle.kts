@@ -18,6 +18,11 @@ android {
 
         manifestPlaceholders["mainProviderPermission"] =
             "com.example.noteflow.permission.ACCESS_NOTES"
+        manifestPlaceholders["mainTodoPermission"] =
+            "com.example.noteflow.permission.ACCESS_TODOS"
+        buildConfigField("String", "MAIN_PACKAGE", "\"com.example.noteflow\"")
+        buildConfigField("String", "MAIN_NOTE_AUTHORITY", "\"com.example.noteflow.provider\"")
+        buildConfigField("String", "MAIN_TODO_AUTHORITY", "\"com.example.noteflow.todo\"")
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -25,8 +30,22 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["mainProviderPermission"] =
                 "com.example.noteflow.debug.permission.ACCESS_NOTES"
+            manifestPlaceholders["mainTodoPermission"] =
+                "com.example.noteflow.debug.permission.ACCESS_TODOS"
+            buildConfigField("String", "MAIN_PACKAGE", "\"com.example.noteflow.debug\"")
+            buildConfigField(
+                "String",
+                "MAIN_NOTE_AUTHORITY",
+                "\"com.example.noteflow.debug.provider\"",
+            )
+            buildConfigField(
+                "String",
+                "MAIN_TODO_AUTHORITY",
+                "\"com.example.noteflow.debug.todo\"",
+            )
         }
         release {
             isMinifyEnabled = false

@@ -3,6 +3,7 @@ package com.example.noteflow.util
 import android.app.Activity
 import androidx.appcompat.app.AppCompatDelegate
 import com.example.noteflow.R
+import com.example.noteflow.provider.TodoContentProvider
 import com.example.noteflow.widget.WidgetThemeChangeReceiver
 
 /**
@@ -30,6 +31,7 @@ object ThemeManager {
         if (preferences.mode == mode) return
 
         preferences.mode = mode
+        TodoContentProvider.notifyThemeChanged(activity)
         WidgetThemeChangeReceiver.notifyThemeChanged(activity)
 
         if (AppCompatDelegate.getDefaultNightMode() != mode.nightMode) {

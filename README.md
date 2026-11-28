@@ -40,14 +40,14 @@
 
 ### 伴生模块（`:companion`）
 
-- 独立 Launcher 与独立桌面微件
-- 每日灵感贴：主应用未安装时仍可独立使用
-- 连接主应用后展示最近笔记摘要
-- 微件“快速记录”深链到主应用新建笔记页
-- 微件“查看笔记”深链到主应用列表
-- 主应用写入笔记后，经签名广播触发伴生微件刷新
-- 主应用缺失、签名不一致或 Provider 不可用时自动降级，不崩溃
-- 独立安装、独立构建、独立卸载；不依赖 `:app` 编译产物
+- 独立 Launcher、独立配置页与独立桌面微件，不依赖 `:app` 编译产物
+- 配置页通过 ContentProvider 读取主应用待办数量与主题，展示连接状态
+- `TodoResolver` 封装 ContentResolver：查询、插入、更新主应用待办
+- 读取 `content://.../theme`，注册 `ContentObserver` 监听主应用主题切换
+- 主应用未安装、签名/权限不足、待办为空三类状态均有独立提示与操作入口
+- 微件展示主应用最近笔记；未连接时显示连接提示，不展示本地兜底数据
+- 伴生模块不建立本地数据库、不保存独立笔记/待办，所有业务数据均来自主应用
+- Debug APK 与主应用使用同一调试签名；详细说明：[docs/COMPANION.md](docs/COMPANION.md)
 
 ### 待办数据层（`:app`）
 
@@ -72,7 +72,7 @@
 ### Todo ContentProvider（`:app`，本阶段新增）
 
 - `TodoContentProvider` 暴露待办查询、插入、更新、删除；UI 与跨进程客户端共用同一个 Room 数据源
-- 统一 URI：集合 `content://<authority>/todos`、完成状态过滤 `?completed=true|false`、单条 `/todos/{id}`
+- 统一 URI：集合 `content://<authority>/todos`、完成状态过滤 `?completed=true|false`、单条 `/todos/{id}`、主题 `.../theme`
 - 自定义签名权限 `${applicationId}.permission.ACCESS_TODOS`，同时限制 Provider 的 read/write
 - 成功写入后同时通知集合 URI 和单条 URI，外部 `ContentObserver` 可监听变化
 - `:todoProbe` 调试进程 + `TodoContentProviderTest` 验证跨进程 CRUD、过滤、通知与权限声明
@@ -149,14 +149,14 @@ adb shell am start -a android.intent.action.VIEW `
 
 ### 伴生微件
 
-- 显示每日灵感或主应用最近笔记
-- 未连接主应用：独立模式
+- 显示主应用最近笔记；未连接时显示连接提示，不使用本地内容兜底
 - 已连接主应用：数据自动联动，快速记录直达主应用编辑器
 - 主应用写入后通过受签名权限保护的广播触发刷新
+- 所有内容均来自主应用；伴生模块不维护本地笔记/待办数据
 
 添加方式：安装伴生 APK 后，长按桌面 → 小组件 → 拾光贴士 · 灵感微件。
 
-> 跨应用联动要求两个 APK 使用同一签名证书。Debug 构建均自动使用调试证书；不同签名时伴生模块会正确进入独立模式。
+> 跨应用联动要求两个 APK 使用同一签名证书。Debug 构建均自动使用调试证书；不同签名时伴生模块会显示权限提示，而不是伪造本地数据。
 
 ## 快速开始
 
@@ -212,7 +212,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │ CompanionActivity                                        │
 │ CompanionWidgetProvider / CompanionWidgetUpdater         │
 │ CompanionProviderClient ──> 主应用 Provider               │
-│ 启动页 + 独立微件 + 本地每日灵感 + 失败降级                │
+│ 启动页 + 独立配置页 + 独立微件 + Provider 状态提示        │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -221,7 +221,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 - 主应用数据写入统一走 `NoteRepository`，写入回调刷新主微件、通知 ContentResolver、向伴生模块发送刷新广播。
 - `NoteWidgetUpdater` 在后台构建 RemoteViews，通过 `WidgetTheme` 读取三套主题色板，绑定 4 个独立点击区域。
 - `MainActivity` 统一处理 `noteflow://` 深链，`nav_graph.xml` 将 URI 映射到列表/详情/编辑页。
-- 伴生模块没有 `:app` 编译依赖，仅在运行时通过公开契约协作；独立模式是一等路径，而不是异常兜底。
+- 伴生模块没有 `:app` 编译依赖，仅在运行时通过公开契约协作；未连接时显示明确提示，不保存独立业务数据。
 - Provider 与刷新广播都使用签名级权限，避免跨应用暴露笔记数据。
 
 ## 项目结构
@@ -252,8 +252,9 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │   └── src/main/
 │       ├── AndroidManifest.xml         # 独立 Launcher、微件、刷新 Receiver
 │       ├── java/com/example/noteflow/companion/
-│       │   ├── CompanionActivity.kt
+│       │   ├── CompanionActivity.kt    # 独立配置页与连接状态
 │       │   ├── data/CompanionProviderClient.kt
+│       │   ├── util/                    # MainAppContract、TodoResolver、主题映射
 │       │   └── widget/                 # 独立微件、刷新接收器
 │       └── res/                        # 独立主题、布局、微件、图标
 ├── docs/
@@ -263,7 +264,8 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │   ├── TODO_UI.md                      # 待办页面与业务闭环说明
 │   ├── TODO_WIDGET.md                  # 4×1 待办桌面微件说明
 │   ├── THEME.md                        # 全局动态主题与微件联动说明
-│   └── PERMISSIONS.md                  # 通知/存储权限降级与备份说明
+│   ├── PERMISSIONS.md                  # 通知/存储权限降级与备份说明
+│   └── COMPANION.md                    # 伴生模块独立结构与 Provider 集成说明
 ├── gradle/libs.versions.toml           # 统一版本目录
 ├── gradle/wrapper/
 ├── build.gradle.kts

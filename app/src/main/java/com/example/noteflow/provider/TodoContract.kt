@@ -19,7 +19,11 @@ import com.example.noteflow.BuildConfig
 object TodoContract {
 
     const val PATH_TODOS = "todos"
+    const val PATH_THEME = "theme"
     const val QUERY_COMPLETED = "completed"
+
+    const val COLUMN_THEME_MODE = "mode"
+    const val COLUMN_THEME_IS_DARK = "is_dark"
 
     const val COLUMN_TITLE = "title"
     const val COLUMN_CONTENT = "content"
@@ -35,6 +39,7 @@ object TodoContract {
     val PERMISSION: String = "${BuildConfig.APPLICATION_ID}.permission.ACCESS_TODOS"
 
     val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_TODOS")
+    val THEME_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_THEME")
 
     val MIME_TYPE_DIR: String = "vnd.android.cursor.dir/vnd.$AUTHORITY.todo"
     val MIME_TYPE_ITEM: String = "vnd.android.cursor.item/vnd.$AUTHORITY.todo"

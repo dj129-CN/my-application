@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 object CompanionWidgetUpdater {
 
@@ -72,19 +71,19 @@ object CompanionWidgetUpdater {
         val title = when {
             latest != null -> latest.title
             connected -> context.getString(R.string.companion_widget_connected_title)
-            else -> context.getString(R.string.companion_widget_local_title)
+            else -> context.getString(R.string.companion_widget_disconnected_title)
         }
-        val content = if (latest != null) {
-            latest.content.ifBlank {
+        val content = when {
+            latest != null -> latest.content.ifBlank {
                 context.getString(R.string.companion_widget_no_content)
             }
-        } else {
-            dailyPrompt(context)
+            connected -> context.getString(R.string.companion_widget_empty_content)
+            else -> context.getString(R.string.companion_widget_disconnected_content)
         }
         val footer = if (connected) {
             context.getString(R.string.companion_widget_connected_footer)
         } else {
-            context.getString(R.string.companion_widget_local_footer)
+            context.getString(R.string.companion_widget_disconnected_footer)
         }
 
         views.setTextViewText(R.id.widgetTitle, title)
@@ -151,12 +150,5 @@ object CompanionWidgetUpdater {
         views.setOnClickPendingIntent(R.id.widgetLatestGroup, latestPendingIntent)
 
         return views
-    }
-
-    private fun dailyPrompt(context: Context): String {
-        val prompts = context.resources.getStringArray(R.array.companion_prompts)
-        if (prompts.isEmpty()) return context.getString(R.string.companion_widget_empty_content)
-        val index = (LocalDate.now().dayOfYear - 1).mod(prompts.size)
-        return prompts[index]
     }
 }

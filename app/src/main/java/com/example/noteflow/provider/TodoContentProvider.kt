@@ -12,6 +12,8 @@ import android.provider.BaseColumns
 import com.example.noteflow.data.local.AppDatabase
 import com.example.noteflow.data.local.TodoEntity
 import com.example.noteflow.data.model.TodoPriority
+import com.example.noteflow.util.ThemeMode
+import com.example.noteflow.util.ThemePreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
@@ -32,6 +34,7 @@ class TodoContentProvider : ContentProvider() {
     private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
         addURI(TodoContract.AUTHORITY, TodoContract.PATH_TODOS, MATCH_TODOS)
         addURI(TodoContract.AUTHORITY, "${TodoContract.PATH_TODOS}/#", MATCH_TODO)
+        addURI(TodoContract.AUTHORITY, TodoContract.PATH_THEME, MATCH_THEME)
     }
 
     override fun onCreate(): Boolean {
@@ -47,6 +50,15 @@ class TodoContentProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor {
         val match = uriMatcher.match(uri)
+        if (match == MATCH_THEME) {
+            return buildThemeCursor(projection).also { cursor ->
+                cursor.setNotificationUri(
+                    contextOrThrow().contentResolver,
+                    TodoContract.THEME_URI,
+                )
+            }
+        }
+
         val todos = runBlocking(Dispatchers.IO) {
             when (match) {
                 MATCH_TODOS -> {
@@ -72,6 +84,7 @@ class TodoContentProvider : ContentProvider() {
     override fun getType(uri: Uri): String? = when (uriMatcher.match(uri)) {
         MATCH_TODOS -> TodoContract.MIME_TYPE_DIR
         MATCH_TODO -> TodoContract.MIME_TYPE_ITEM
+        MATCH_THEME -> "vnd.android.cursor.item/vnd.${TodoContract.AUTHORITY}.theme"
         else -> null
     }
 
@@ -161,6 +174,25 @@ class TodoContentProvider : ContentProvider() {
         return rows
     }
 
+    private fun buildThemeCursor(projection: Array<out String>?): Cursor {
+        val columns = projection ?: arrayOf(
+            TodoContract.COLUMN_THEME_MODE,
+            TodoContract.COLUMN_THEME_IS_DARK,
+        )
+        val mode = ThemePreferences(contextOrThrow()).mode
+        val cursor = MatrixCursor(columns)
+        cursor.addRow(
+            columns.map { column ->
+                when (column) {
+                    TodoContract.COLUMN_THEME_MODE -> mode.storageValue
+                    TodoContract.COLUMN_THEME_IS_DARK -> if (mode == ThemeMode.DARK) 1 else 0
+                    else -> throw IllegalArgumentException("Unknown theme column: $column")
+                }
+            }.toTypedArray(),
+        )
+        return cursor
+    }
+
     private fun buildCursor(
         todos: List<TodoEntity>,
         projection: Array<out String>?,
@@ -239,8 +271,14 @@ class TodoContentProvider : ContentProvider() {
     private fun contextOrThrow(): Context =
         checkNotNull(context) { "ContentProvider is not attached yet" }
 
-    private companion object {
-        const val MATCH_TODOS = 1
-        const val MATCH_TODO = 2
+    companion object {
+        private const val MATCH_TODOS = 1
+        private const val MATCH_TODO = 2
+        private const val MATCH_THEME = 3
+
+        /** Notify companion clients that the main app theme configuration changed. */
+        fun notifyThemeChanged(context: Context) {
+            context.contentResolver.notifyChange(TodoContract.THEME_URI, null)
+        }
     }
 }

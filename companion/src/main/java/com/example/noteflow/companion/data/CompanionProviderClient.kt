@@ -29,19 +29,15 @@ data class CompanionSnapshot(
 object CompanionProviderClient {
 
     private const val TAG = "CompanionProviderClient"
-    private const val DEBUG_MAIN_PACKAGE = "com.example.noteflow.debug"
-    private const val RELEASE_MAIN_PACKAGE = "com.example.noteflow"
-    private const val DEBUG_AUTHORITY = "com.example.noteflow.debug.provider"
-    private const val RELEASE_AUTHORITY = "com.example.noteflow.provider"
 
     const val DEEP_LINK_NOTES = "noteflow://open/notes"
     const val DEEP_LINK_NEW_NOTE = "noteflow://open/editor?noteId=-1"
 
     private val mainPackageName: String
-        get() = if (BuildConfig.DEBUG) DEBUG_MAIN_PACKAGE else RELEASE_MAIN_PACKAGE
+        get() = BuildConfig.MAIN_PACKAGE
 
     private val authority: String
-        get() = if (BuildConfig.DEBUG) DEBUG_AUTHORITY else RELEASE_AUTHORITY
+        get() = BuildConfig.MAIN_NOTE_AUTHORITY
 
     private val notesUri: Uri
         get() = Uri.parse("content://$authority/notes")
