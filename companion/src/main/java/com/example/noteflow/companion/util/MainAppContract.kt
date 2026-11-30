@@ -18,6 +18,9 @@ object MainAppContract {
     val themeUri: Uri = Uri.parse("content://$todoAuthority/theme")
 
     const val TODO_LIST_DEEP_LINK = "todo://app/list"
+    const val TODO_ADD_DEEP_LINK = "todo://app/add"
+
+    fun todoDetailDeepLink(todoId: Long): String = "todo://app/detail?id=$todoId"
 
     fun isInstalled(context: Context): Boolean = try {
         @Suppress("DEPRECATION")

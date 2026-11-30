@@ -56,4 +56,18 @@
     <string name="companion_widget_open_companion">打开伴生</string>
     <string name="companion_widget_connected_footer">已连接拾光笔记 · 数据自动联动</string>
     <string name="companion_widget_disconnected_footer">数据全部来自主应用 · 未连接</string>
+
+    <string name="companion_todo_widget_name">拾光贴士 · 待办详情</string>
+    <string name="companion_todo_widget_description">展示主应用今日待办、完成进度与新增入口</string>
+    <string name="companion_todo_widget_title">今日待办</string>
+    <string name="companion_todo_widget_count">今日完成 %1$d / %2$d</string>
+    <string name="companion_todo_widget_count_error">—</string>
+    <string name="companion_todo_widget_add">＋</string>
+    <string name="companion_todo_widget_add_description">新增待办</string>
+    <string name="companion_todo_widget_empty">今日暂无待办</string>
+    <string name="companion_todo_widget_error">读取失败 · 点按重试</string>
+    <string name="companion_todo_widget_permission">无权访问主应用 · 点按重试</string>
+    <string name="companion_todo_widget_not_installed">未连接主应用 · 点按重试</string>
+    <string name="companion_todo_widget_done">✓</string>
+    <string name="companion_todo_widget_pending">○</string>
 </resources>

@@ -14,6 +14,8 @@ import com.example.noteflow.data.local.TodoEntity
 import com.example.noteflow.data.model.TodoPriority
 import com.example.noteflow.util.ThemeMode
 import com.example.noteflow.util.ThemePreferences
+import com.example.noteflow.widget.CompanionBridge
+import com.example.noteflow.widget.WidgetDataChangeReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
@@ -222,11 +224,16 @@ class TodoContentProvider : ContentProvider() {
      * collection (with descendants) and on the concrete item are both informed.
      */
     private fun notifyChanged(changedUri: Uri) {
-        val resolver = contextOrThrow().contentResolver
+        val context = contextOrThrow()
+        val resolver = context.contentResolver
         resolver.notifyChange(TodoContract.CONTENT_URI, null)
         if (changedUri != TodoContract.CONTENT_URI) {
             resolver.notifyChange(changedUri, null)
         }
+        // External clients write through the provider, so the main widgets and
+        // the companion app need the same refresh signal as in-process writes.
+        WidgetDataChangeReceiver.notifyDataChanged(context)
+        CompanionBridge.notifyTodosChanged(context)
     }
 
     private fun completedFilter(uri: Uri): Boolean? =

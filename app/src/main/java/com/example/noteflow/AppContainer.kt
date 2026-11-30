@@ -38,6 +38,7 @@ class AppContainer(context: Context) {
             TodoWidgetUpdater.requestUpdate(appContext)
             TodoQuickWidgetUpdater.requestUpdate(appContext)
             WidgetDataChangeReceiver.notifyDataChanged(appContext)
+            CompanionBridge.notifyTodosChanged(appContext)
         })
     }
 }

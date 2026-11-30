@@ -21,5 +21,24 @@
     <color name="companion_widget_text_secondary">#7A6547</color>
     <color name="companion_widget_accent">#8A5A12</color>
 
+    <!-- 4x2 todo detail widget palettes, synced from the main app theme. -->
+    <color name="companion_todo_light_surface">#FFFBF2</color>
+    <color name="companion_todo_light_title">#1C3326</color>
+    <color name="companion_todo_light_secondary">#586B5E</color>
+    <color name="companion_todo_light_accent">#2E6B50</color>
+    <color name="companion_todo_light_track">#E3EDE5</color>
+
+    <color name="companion_todo_dark_surface">#1B3A2B</color>
+    <color name="companion_todo_dark_title">#F7FBF4</color>
+    <color name="companion_todo_dark_secondary">#C3E6D2</color>
+    <color name="companion_todo_dark_accent">#A1D3B6</color>
+    <color name="companion_todo_dark_track">#335843</color>
+
+    <color name="companion_todo_blue_surface">#E8F2FF</color>
+    <color name="companion_todo_blue_title">#08233F</color>
+    <color name="companion_todo_blue_secondary">#3F5F7F</color>
+    <color name="companion_todo_blue_accent">#0A66C2</color>
+    <color name="companion_todo_blue_track">#C9DFF7</color>
+
     <color name="ic_companion_background">#7A5310</color>
 </resources>

@@ -45,7 +45,9 @@
 - `TodoResolver` 封装 ContentResolver：查询、插入、更新主应用待办
 - 读取 `content://.../theme`，注册 `ContentObserver` 监听主应用主题切换
 - 主应用未安装、签名/权限不足、待办为空三类状态均有独立提示与操作入口
-- 微件展示主应用最近笔记；未连接时显示连接提示，不展示本地兜底数据
+- **4×2 待办详情微件**：最多 5 条今日待办、完成进度条、今日完成数、新增按钮；条目深链到主应用详情页
+- 4×2 灵感微件展示主应用最近笔记；未连接时显示连接提示，不展示本地兜底数据
+- 待办/主题变化通过受签名保护的定向广播触发伴生微件刷新；内容签名相同则跳过无意义 RemoteViews 更新
 - 伴生模块不建立本地数据库、不保存独立笔记/待办，所有业务数据均来自主应用
 - Debug APK 与主应用使用同一调试签名；详细说明：[docs/COMPANION.md](docs/COMPANION.md)
 
@@ -149,12 +151,14 @@ adb shell am start -a android.intent.action.VIEW `
 
 ### 伴生微件
 
-- 显示主应用最近笔记；未连接时显示连接提示，不使用本地内容兜底
-- 已连接主应用：数据自动联动，快速记录直达主应用编辑器
-- 主应用写入后通过受签名权限保护的广播触发刷新
+- **4×2 待办详情**：显示今日待办（最多 5 条）、完成进度条、今日完成数量与新增按钮
+- 条目点击通过 `todo://app/detail?id={id}` 直达主应用详情页；新增按钮使用 `todo://app/add`
+- 4×2 灵感微件显示主应用最近笔记；未连接时显示连接提示，不使用本地内容兜底
+- 主应用待办/笔记/主题变化后，通过受签名权限保护的定向广播触发对应微件刷新
+- 主应用写入待办、伴生新增/更新待办都会触发主微件与伴生微件刷新
 - 所有内容均来自主应用；伴生模块不维护本地笔记/待办数据
 
-添加方式：安装伴生 APK 后，长按桌面 → 小组件 → 拾光贴士 · 灵感微件。
+添加方式：安装伴生 APK 后，长按桌面 → 小组件 → 拾光贴士 · 待办详情 / 灵感微件。
 
 > 跨应用联动要求两个 APK 使用同一签名证书。Debug 构建均自动使用调试证书；不同签名时伴生模块会显示权限提示，而不是伪造本地数据。
 
@@ -293,6 +297,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 :app:assembleDebugAndroidTest BUILD SUCCESSFUL
 :companion:assembleDebug      BUILD SUCCESSFUL
 :app:testDebugUnitTest        8 tests, 0 failures
+:companion:testDebugUnitTest  4 tests, 0 failures
 TodoContentProviderTest       2 tests, 0 failures（跨进程）
 :app:lintDebug                No issues found
 :companion:lintDebug          No issues found

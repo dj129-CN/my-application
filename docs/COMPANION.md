@@ -103,14 +103,59 @@ contentResolver.registerContentObserver(
 4. 主应用通知到达后，`themeObserver.onChange` 重新执行 `loadState()`，更新主题标签；深色/浅色同时通过 `AppCompatDelegate` 应用。
 5. `onStop` 反注册，避免 Activity 销毁后泄漏。
 
-## 6. 无本地业务数据
+## 6. 4×2 待办详情微件
+
+`CompanionTodoWidgetProvider` + `CompanionTodoWidgetUpdater` 严格使用 RemoteViews：
+
+- 固定 5 行 `TextView`（不依赖 RemoteViewsService/Collection），最多展示今日 5 条
+- 三条 `ProgressBar` 分别对应浅色/深色/活力蓝进度色，仅显示当前主题的一条
+- Header 显示「今日完成 X / Y」，右上角「＋」新增
+- 条目点击 → `todo://app/detail?id={id}`；新增 → `todo://app/add`
+- 空数据/主应用缺失/权限不足/Provider 异常：显示可点按重试的占位
+
+刷新链：
+
+```text
+主应用 TodoRepository / TodoContentProvider
+  -> CompanionBridge.notifyTodosChanged
+  -> CompanionRefreshReceiver (REFRESH_TODO_WIDGET)
+  -> CompanionTodoWidgetUpdater
+  -> TodoContentProvider 查询今日待办 + /theme
+  -> RemoteViews 更新
+```
+
+主题变化：
+
+```text
+ThemeManager.switchTheme
+  -> CompanionBridge.notifyThemeChanged
+  -> CompanionRefreshReceiver (REFRESH_THEME)
+  -> CompanionTodoWidgetUpdater 重新读取 /theme
+```
+
+性能控制：
+
+- 主应用按 note/todo/theme 分开发送定向 action，避免刷新无关微件。
+- `CompanionTodoWidgetUpdater` 计算内容签名（widgetIds + theme + 今日总数/完成数 + 可见条目 id/title/完成状态）；相同签名直接跳过 `updateAppWidget`。
+- 重试占位使用 `force=true`，保证手动重试不被签名跳过。
+- 微件系统周期仍为 30 分钟，数据变化由广播即时补充。
+
+边界处理：
+
+- 今日待办 > 5：仍展示 5 行，进度和完成数按全部今日待办计算。
+- 全部完成：进度 100%，完成标记全部为 ✓。
+- 今日为空：显示空占位，新增按钮仍可用。
+- 主应用缺失/签名不足：显示对应提示，不伪造本地数据。
+- 详情 id 参数通过 Provider id 原样拼入 URI，主应用 `MainActivity` 再交给 NavController。
+
+## 7. 无本地业务数据
 
 - 伴生模块没有任何 Room/SQLite/SharedPreferences 业务存储。
 - 待办、主题、最近笔记均来自主应用签名级 ContentProvider。
 - 微件未连接时显示连接提示，不再使用本地每日灵感兜底。
 - 卸载主应用后，伴生模块仍可独立启动，但只显示「未安装主应用」提示。
 
-## 7. 验证
+## 8. 验证
 
 ```powershell
 .\gradlew.bat :app:assembleDebug :companion:assembleDebug
@@ -121,8 +166,11 @@ contentResolver.registerContentObserver(
 
 - 两个 Debug APK 证书 SHA-256 一致；compileSdk=34、minSdk=26、targetSdk=34。
 - 主应用 + 伴生同时安装：配置页显示「已连接」、待办数量、主应用主题。
-- 主应用主题切到活力蓝后，伴生配置页读取到「活力蓝」。
-- 伴生「新增示例待办」后待办数从 2 → 3；「全部标记完成」后主应用列表三条均勾选。
+- 主应用主题切到活力蓝后，伴生配置页读取到「活力蓝」；主应用同时发送 `REFRESH_THEME` 定向广播。
+- 主应用新增 `MainFlow` 后，伴生 `CompanionRefreshReceiver` 收到 `REFRESH_TODO_WIDGET`。
+- 伴生「新增示例待办」后待办数 0 → 1；主应用列表同步看到「新增示例待办」。
+- 深链 `todo://app/detail?id=1` 打开主应用「编辑待办」并预填对应标题，参数未丢失。
+- 通过临时 AppWidgetHost 实际渲染 4×2 微件：蓝色主题、3 条待办、今日完成 1/3、蓝色进度条；点击条目打开主应用「编辑待办」，点击「＋」打开「新建待办」。
 - 卸载主应用后伴生仍可启动，显示「未安装拾光笔记」。
 - 安装不同签名伴生 APK（证书 SHA-256 不同）后显示「无法访问主应用数据」权限提示，不崩溃。
 - 重新安装同签名伴生后，主应用空数据库显示「已连接，暂无待办」。

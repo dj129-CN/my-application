@@ -44,13 +44,27 @@
                 android:resource="@xml/companion_widget_info" />
         </receiver>
 
-        <!-- Main app writes trigger a signature-protected refresh broadcast. -->
+        <receiver
+            android:name=".widget.CompanionTodoWidgetProvider"
+            android:exported="false"
+            android:label="@string/companion_todo_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/companion_todo_widget_info" />
+        </receiver>
+
+        <!-- Main app note/todo/theme changes trigger targeted refreshes. -->
         <receiver
             android:name=".widget.CompanionRefreshReceiver"
             android:exported="true"
             android:permission="com.example.noteflow.companion.permission.REFRESH_WIDGET">
             <intent-filter>
                 <action android:name="com.example.noteflow.companion.action.REFRESH_WIDGET" />
+                <action android:name="com.example.noteflow.companion.action.REFRESH_TODO_WIDGET" />
+                <action android:name="com.example.noteflow.companion.action.REFRESH_THEME" />
             </intent-filter>
         </receiver>
     </application>

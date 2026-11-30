@@ -18,16 +18,24 @@ import kotlinx.coroutines.launch
 class CompanionRefreshReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_REFRESH_WIDGET) return
+        val action = intent.action ?: return
+        Log.d(TAG, "Companion refresh received: $action")
+        val update: suspend (Context) -> Unit = when (action) {
+            ACTION_REFRESH_WIDGET -> { ctx -> CompanionWidgetUpdater.updateAll(ctx) }
+            ACTION_REFRESH_TODO_WIDGET, ACTION_REFRESH_THEME -> { ctx ->
+                CompanionTodoWidgetUpdater.updateAll(ctx)
+            }
+            else -> return
+        }
 
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                CompanionWidgetUpdater.updateAll(context)
+                update(context)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                Log.w(TAG, "Cross-app widget refresh failed", throwable)
+                Log.w(TAG, "Cross-app widget refresh failed for $action", throwable)
             } finally {
                 pendingResult.finish()
             }
@@ -38,5 +46,9 @@ class CompanionRefreshReceiver : BroadcastReceiver() {
         const val TAG = "CompanionRefresh"
         const val ACTION_REFRESH_WIDGET =
             "com.example.noteflow.companion.action.REFRESH_WIDGET"
+        const val ACTION_REFRESH_TODO_WIDGET =
+            "com.example.noteflow.companion.action.REFRESH_TODO_WIDGET"
+        const val ACTION_REFRESH_THEME =
+            "com.example.noteflow.companion.action.REFRESH_THEME"
     }
 }
