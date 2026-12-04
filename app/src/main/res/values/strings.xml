@@ -143,7 +143,48 @@
     <string name="todo_settings_notes_title">原有笔记模块</string>
     <string name="todo_settings_notes_body">保留笔记、桌面微件与深度跳转能力，可从设置返回原有笔记列表。</string>
     <string name="todo_settings_open_notes">打开笔记列表</string>
-    <string name="todo_settings_footer">待办数据保存在本地，不会上传到网络。</string>
+    <string name="todo_settings_footer">笔记与待办默认保存在本地；天气和协作仅在使用对应功能时联网。</string>
+
+    <string name="todo_settings_network_title">天气与多人协作</string>
+    <string name="todo_settings_network_body">查看杭州天气预报，创建或加入协作房间，与同伴共享待办进度。协作服务地址可修改。</string>
+    <string name="todo_settings_network_open">打开协作与天气</string>
+
+    <string name="collaboration_title">协作与天气</string>
+    <string name="collaboration_weather_title">杭州天气</string>
+    <string name="collaboration_weather_loading">正在获取天气…</string>
+    <string name="collaboration_weather_unavailable">天气暂不可用</string>
+    <string name="collaboration_weather_condition">%1$s %2$d°C</string>
+    <string name="collaboration_weather_detail">湿度 %1$d%% · 最高 %2$d° / 最低 %3$d°</string>
+    <string name="collaboration_weather_source">数据源：%1$s</string>
+    <string name="collaboration_weather_refresh">刷新天气</string>
+    <string name="collaboration_weather_refreshed">天气已更新</string>
+
+    <string name="collaboration_section_title">多人协作</string>
+    <string name="collaboration_section_body">使用本地协作服务，通过房间码与同伴共享待办。所有共享数据保存在服务端内存。</string>
+    <string name="collaboration_server_hint">协作服务器地址</string>
+    <string name="collaboration_name_hint">你的昵称</string>
+    <string name="collaboration_room_hint">房间码（加入时填写）</string>
+    <string name="collaboration_create">创建协作房间</string>
+    <string name="collaboration_join">加入房间</string>
+    <string name="collaboration_leave">离开房间</string>
+    <string name="collaboration_status_disconnected">未加入协作房间</string>
+    <string name="collaboration_status_connecting">正在连接协作服务…</string>
+    <string name="collaboration_status_connected">协作房间 %1$s</string>
+    <string name="collaboration_room_code">房间码：%1$s</string>
+    <string name="collaboration_members">成员：%1$s</string>
+    <string name="collaboration_progress">协作进度 %1$d%% · 已完成 %2$d/%3$d</string>
+    <string name="collaboration_shared_todos">共享待办</string>
+    <string name="collaboration_no_todos">暂无共享待办</string>
+    <string name="collaboration_add_hint">新增共享待办</string>
+    <string name="collaboration_add">添加</string>
+    <string name="collaboration_todo_row">%1$s · %2$s</string>
+    <string name="collaboration_refresh_room">刷新房间</string>
+    <string name="collaboration_leave_done">已离开协作房间</string>
+    <string name="collaboration_room_required">请填写房间码</string>
+    <string name="collaboration_name_required">请填写昵称</string>
+    <string name="collaboration_error">协作操作失败：%1$s</string>
+    <string name="collaboration_network_hint">模拟器默认使用 10.0.2.2:8080；真机请填电脑局域网 IP。</string>
+    <string name="collaboration_source_fallback">本地模拟/缓存（网络不可用）</string>
 
     <string name="cd_back">返回</string>
     <string name="cd_note">笔记图标</string>

@@ -28,8 +28,10 @@
 - 笔记新增、查看、编辑、删除、标题/正文搜索
 - Room 持久化 + Flow 响应式列表
 - MVVM：StateFlow 页面状态 + LiveData 一次性事件
-- Navigation 单 Activity 多 Fragment 导航（待办 3 页 + 原有笔记 3 页）
+- Navigation 单 Activity 多 Fragment 导航（待办 3 页 + 协作/天气页 + 原有笔记 3 页）
 - Material 3 主题：浅色 / 深色 / 活力蓝，可一键切换
+- 联网天气：固定杭州，wttr.in JSON，WorkManager 周期刷新并缓存降级
+- 多人协作：本地 Python 协作服务 + 房间码 + 4 秒轮询，共享待办实时进度
 - **必做：主屏微件动态刷新**（写入即更新 + WorkManager 周期兜底 + 系统周期更新）
 - **必做：微件深度跳转联动**（列表、最近笔记详情、新建笔记、查看全部使用不同深链）
 - **自选：全局动态主题**（浅色 / 深色 / 活力蓝，主应用与全部桌面微件同步换色）
@@ -41,9 +43,9 @@
 ### 伴生模块（`:companion`）
 
 - 独立 Launcher、独立配置页与独立桌面微件，不依赖 `:app` 编译产物
-- 配置页通过 ContentProvider 读取主应用待办数量与主题，展示连接状态
-- `TodoResolver` 封装 ContentResolver：查询、插入、更新主应用待办
-- 读取 `content://.../theme`，注册 `ContentObserver` 监听主应用主题切换
+- 配置页通过 ContentProvider 读取待办数量、天气、主题与协作进度
+- `MainDataResolver` 统一封装 ContentResolver 四类数据查询
+- 为待办、天气、主题、协作进度分别注册 `ContentObserver`
 - 主应用未安装、签名/权限不足、待办为空三类状态均有独立提示与操作入口
 - **4×2 待办详情微件**：最多 5 条今日待办、完成进度条、今日完成数、新增按钮；条目深链到主应用详情页
 - 4×2 灵感微件展示主应用最近笔记；未连接时显示连接提示，不展示本地兜底数据
@@ -169,6 +171,7 @@ adb shell am start -a android.intent.action.VIEW `
 1. `File → Open` 打开项目根目录。
 2. 等待 Gradle Sync，安装 SDK Platform 34 与 Build-Tools 34.0.0。
 3. 先运行 `app`，再运行 `companion`。两个应用可各自独立安装。
+4. 多人协作前启动本地服务：`python server/collab_server.py`；模拟器使用 `http://10.0.2.2:8080`，真机填电脑局域网 IP。
 
 ### 命令行
 
@@ -241,13 +244,14 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │       │   ├── NoteFlowApp.kt
 │       │   ├── AppContainer.kt
 │       │   ├── data/local/             # Room、Note/Todo DAO、实体、类型转换、同步偏好
-│       │   ├── data/work/              # WorkManager 调度与 Worker
+│       │   ├── data/work/              # WorkManager 调度、天气刷新与 Worker
 │       │   ├── data/model/             # TodoPriority 等领域模型
+│       │   ├── network/                # wttr.in 天气与本地协作 HTTP 客户端
 │       │   ├── repository/             # NoteRepository、TodoRepository
 │       │   ├── provider/               # Note/Todo ContentProvider + Contract
 │       │   ├── widget/                 # 笔记微件、4×1 待办微件、配置 Activity、Updater
-│       │   ├── util/                   # 日期、Event、深链、主题偏好、DataResult
-│       │   └── ui/                     # 待办三页、笔记三页与 ViewModel
+│       │   ├── util/                   # 日期、Event、深链、主题偏好、天气缓存、DataResult
+│       │   └── ui/                     # 待办、笔记、协作与天气页面
 │       ├── debug/                      # :todoProbe 跨进程测试服务
 │       ├── androidTest/                # TodoContentProviderTest
 │       └── res/                        # 布局、导航、主题、微件、图标
@@ -258,9 +262,12 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │       ├── java/com/example/noteflow/companion/
 │       │   ├── CompanionActivity.kt    # 独立配置页与连接状态
 │       │   ├── data/CompanionProviderClient.kt
-│       │   ├── util/                    # MainAppContract、TodoResolver、主题映射
+│       │   ├── util/                    # MainAppContract、MainDataResolver、主题映射
 │       │   └── widget/                 # 独立微件、刷新接收器
 │       └── res/                        # 独立主题、布局、微件、图标
+├── server/                             # 零依赖本地协作服务（Python）
+│   ├── collab_server.py
+│   └── README.md
 ├── docs/
 │   ├── TOPIC_REVIEW.md                 # C6 + P1 选题审核材料
 │   ├── TODO_DATA_LAYER.md              # 待办数据层说明
@@ -269,6 +276,7 @@ Gradle Wrapper 默认使用腾讯镜像下载官方 Gradle 8.7，并用官方 SH
 │   ├── TODO_WIDGET.md                  # 4×1 待办桌面微件说明
 │   ├── THEME.md                        # 全局动态主题与微件联动说明
 │   ├── PERMISSIONS.md                  # 通知/存储权限降级与备份说明
+│   ├── COLLABORATION.md                # 天气/本地协作/四类 Provider 说明
 │   └── COMPANION.md                    # 伴生模块独立结构与 Provider 集成说明
 ├── gradle/libs.versions.toml           # 统一版本目录
 ├── gradle/wrapper/

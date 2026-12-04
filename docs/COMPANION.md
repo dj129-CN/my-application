@@ -28,23 +28,25 @@ companion/src/main/
 │   ├── data/CompanionProviderClient.kt # 笔记 Provider + 深链（微件使用）
 │   ├── util/
 │   │   ├── MainAppContract.kt        # 包名/authority/URI/安装检测
-│   │   ├── TodoResolver.kt           # ContentResolver 查询/插入/更新
+│   │   ├── MainDataResolver.kt       # 四类数据统一 ContentResolver 查询
 │   │   └── CompanionThemeMode.kt     # 主题模式映射
 │   └── widget/                       # 独立微件与刷新接收器
 ├── res/layout/activity_companion.xml # 连接状态、主题、待办数量、操作按钮
 └── AndroidManifest.xml               # 独立 Launcher、Provider 权限、微件
 ```
 
-## 3. TodoResolver API
+## 3. MainDataResolver API
 
-`TodoResolver` 只持有 `ContentResolver`，不建立数据库或 SharedPreferences：
+`MainDataResolver` 只持有 `ContentResolver`，不建立数据库、不联网：
 
 ```kotlin
-fun loadConnection(): CompanionConnectionState
+fun loadState(): MainDataState
 fun queryTodos(): List<CompanionTodo>
+fun queryWeather(): CompanionWeather?
+fun queryTheme(): CompanionThemeMode
+fun queryCollaboration(): CompanionCollaboration?
 fun insertTodo(title, content, priority): Long
 fun updateTodoCompletion(todoId, completed): Int
-fun queryTheme(): CompanionThemeMode
 ```
 
 Provider 端点：
@@ -54,7 +56,9 @@ Provider 端点：
 | `content://<todoAuthority>/todos` | query / insert | 待办集合 |
 | `content://<todoAuthority>/todos/{id}` | query / update / delete | 单条待办 |
 | `content://<todoAuthority>/todos?completed=true|false` | query | 完成状态过滤 |
-| `content://<todoAuthority>/theme` | query | 返回 `mode=light|dark|blue`、`is_dark` |
+| `content://<todoAuthority>/theme` | query | `mode=light|dark|blue`、`is_dark` |
+| `content://<todoAuthority>/weather` | query | 城市/天气/温度/湿度/高低温/预报/数据源 |
+| `content://<todoAuthority>/collaboration` | query | 协作总待办/已完成/百分比/标签 |
 
 权限：
 
@@ -71,6 +75,8 @@ ${applicationId}.permission.ACCESS_TODOS   # signature
 - 连接状态标题与说明
 - 主应用主题（浅色 / 深色 / 活力蓝）
 - 当前待办数量
+- 天气（城市、天气、温度）
+- 协作进度（百分比、已完成/总数）
 - 最近一条待办标题/备注
 - 刷新、新增示例待办、全部标记完成、打开主应用
 
@@ -86,22 +92,26 @@ ${applicationId}.permission.ACCESS_TODOS   # signature
 
 「新增示例待办」通过 `ContentResolver.insert` 写入主应用；「全部标记完成」通过 `ContentResolver.update` 更新主应用。伴生端不缓存写入结果。
 
-## 5. 主题 ContentObserver
+## 5. 四类数据 ContentObserver
 
-1. 主应用 `TodoContentProvider` 新增 `/theme` 端点，读取 `ThemePreferences.mode`。
-2. `ThemeManager.switchTheme` 保存主题后调用 `TodoContentProvider.notifyThemeChanged(activity)`。
-3. 伴生 `CompanionActivity` 在 `onStart` 注册：
+`CompanionActivity` 在 `onStart` 为四个 URI 分别注册独立 `ContentObserver`：
 
 ```kotlin
-contentResolver.registerContentObserver(
-    MainAppContract.themeUri,
-    false,
-    themeObserver,
+observerUris = listOf(
+    MainAppContract.todosUri to todoObserver,
+    MainAppContract.weatherUri to weatherObserver,
+    MainAppContract.themeUri to themeObserver,
+    MainAppContract.collaborationUri to collaborationObserver,
 )
+observerUris.forEach { (uri, observer) ->
+    contentResolver.registerContentObserver(uri, false, observer)
+}
 ```
 
-4. 主应用通知到达后，`themeObserver.onChange` 重新执行 `loadState()`，更新主题标签；深色/浅色同时通过 `AppCompatDelegate` 应用。
-5. `onStop` 反注册，避免 Activity 销毁后泄漏。
+- 任一观察器触发后，200ms 防抖调用 `MainDataResolver.loadState()`，重新读取全部四类数据并刷新页面。
+- 主应用写入待办会通知 `/todos`；天气 Worker 更新后通知 `/weather`；主题切换通知 `/theme`；协作轮询保存快照后通知 `/collaboration`。
+- 深色/浅色同时通过 `AppCompatDelegate` 应用；活力蓝显示对应标签。
+- `onStop` 反注册全部观察器。
 
 ## 6. 4×2 待办详情微件
 

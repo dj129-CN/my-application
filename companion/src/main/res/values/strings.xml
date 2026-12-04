@@ -15,6 +15,12 @@
     <string name="companion_theme_unknown">未知</string>
     <string name="companion_todo_count_label">当前待办</string>
     <string name="companion_todo_count_value">%1$d 项</string>
+    <string name="companion_weather_label">天气</string>
+    <string name="companion_weather_value">%1$s · %2$s %3$d°C</string>
+    <string name="companion_weather_missing">暂无天气数据</string>
+    <string name="companion_collaboration_label">协作进度</string>
+    <string name="companion_collaboration_value">%1$d%% · 已完成 %2$d/%3$d</string>
+    <string name="companion_collaboration_missing">未加入协作</string>
     <string name="companion_latest_todo_label">最近一条待办</string>
     <string name="companion_latest_todo_empty_title">主应用里还没有待办</string>
     <string name="companion_latest_todo_empty_detail">可以点击下方按钮新增示例待办，数据会写入主应用。</string>

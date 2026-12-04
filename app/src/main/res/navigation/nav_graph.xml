@@ -34,9 +34,17 @@
         android:name="com.example.noteflow.ui.todo.TodoSettingsFragment"
         android:label="@string/todo_settings_title">
         <action
+            android:id="@+id/action_todoSettings_to_collaboration"
+            app:destination="@id/collaborationFragment" />
+        <action
             android:id="@+id/action_todoSettings_to_noteList"
             app:destination="@id/noteListFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/collaborationFragment"
+        android:name="com.example.noteflow.ui.collaboration.CollaborationFragment"
+        android:label="@string/collaboration_title" />
 
     <fragment
         android:id="@+id/noteListFragment"

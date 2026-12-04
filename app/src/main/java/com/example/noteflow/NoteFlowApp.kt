@@ -3,6 +3,7 @@ package com.example.noteflow
 import android.app.Application
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import com.example.noteflow.data.work.WeatherSyncScheduler
 import com.example.noteflow.data.work.WidgetRefreshScheduler
 import com.example.noteflow.util.SyncNotification
 import com.example.noteflow.util.ThemePreferences
@@ -40,6 +41,10 @@ class NoteFlowApp : Application() {
 
         if (mainProcess) {
             SyncNotification.ensureChannel(this)
+
+            // Weather is fetched on a WorkManager cadence; the provider only
+            // serves the cached snapshot to the companion.
+            WeatherSyncScheduler.schedule(this)
 
             // Register all widget types with the unified refresh manager.
             WidgetRefreshManager.register(NoteWidgetProvider::class.java) { ctx ->

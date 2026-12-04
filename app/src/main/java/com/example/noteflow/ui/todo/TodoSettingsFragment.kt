@@ -128,6 +128,10 @@ class TodoSettingsFragment : Fragment() {
             ensureStorageThenExport()
         }
 
+        binding.openCollaborationButton.setOnClickListener {
+            findNavController().navigate(R.id.action_todoSettings_to_collaboration)
+        }
+
         binding.openNotesButton.setOnClickListener {
             findNavController().navigate(R.id.action_todoSettings_to_noteList)
         }

@@ -1,4 +1,4 @@
-package com.example.noteflow.companion.widget
+﻿package com.example.noteflow.companion.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -14,7 +14,7 @@ import com.example.noteflow.companion.data.CompanionProviderClient
 import com.example.noteflow.companion.util.CompanionThemeMode
 import com.example.noteflow.companion.util.CompanionTodoWidgetData
 import com.example.noteflow.companion.util.MainAppContract
-import com.example.noteflow.companion.util.TodoResolver
+import com.example.noteflow.companion.util.MainDataResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -105,7 +105,7 @@ object CompanionTodoWidgetUpdater {
         var data = CompanionTodoWidgetData(emptyList(), 0, 0)
 
         if (installed) {
-            val resolver = TodoResolver(context)
+            val resolver = MainDataResolver(context)
             theme = runCatching { resolver.queryTheme() }
                 .getOrDefault(CompanionThemeMode.UNKNOWN)
             try {

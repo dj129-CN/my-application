@@ -12,41 +12,53 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.example.noteflow.companion.data.CompanionProviderClient
 import com.example.noteflow.companion.databinding.ActivityCompanionBinding
-import com.example.noteflow.companion.util.CompanionConnectionState
+import com.example.noteflow.companion.util.CompanionCollaboration
 import com.example.noteflow.companion.util.CompanionThemeMode
 import com.example.noteflow.companion.util.CompanionTodo
+import com.example.noteflow.companion.util.CompanionWeather
 import com.example.noteflow.companion.util.MainAppContract
-import com.example.noteflow.companion.util.TodoResolver
+import com.example.noteflow.companion.util.MainDataResolver
+import com.example.noteflow.companion.util.MainDataState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Standalone companion configuration page.
  *
- * It owns no local note/todo data: connection state, todo count and theme are
- * read from the main app's signature-protected TodoContentProvider. A
- * ContentObserver registered on /theme reloads this page when the main theme
- * changes.
+ * It owns no business data: todos, weather, theme and collaboration progress
+ * are read from the main app's signature-protected TodoContentProvider. Four
+ * ContentObservers (one per URI) reload the page when the main app changes.
  */
 class CompanionActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCompanionBinding
-    private lateinit var todoResolver: TodoResolver
+    private lateinit var resolver: MainDataResolver
     private var currentTodos: List<CompanionTodo> = emptyList()
-    private var themeObserverRegistered = false
+    private var observersRegistered = false
+    private var reloadJob: Job? = null
 
-    private val themeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
-        override fun onChange(selfChange: Boolean, uri: Uri?) {
-            loadState()
-        }
-    }
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val todoObserver = reloadObserver()
+    private val weatherObserver = reloadObserver()
+    private val themeObserver = reloadObserver()
+    private val collaborationObserver = reloadObserver()
+
+    private val observerUris = listOf(
+        MainAppContract.todosUri to todoObserver,
+        MainAppContract.weatherUri to weatherObserver,
+        MainAppContract.themeUri to themeObserver,
+        MainAppContract.collaborationUri to collaborationObserver,
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityCompanionBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        todoResolver = TodoResolver(this)
+        resolver = MainDataResolver(this)
 
         binding.refreshButton.setOnClickListener { loadState() }
         binding.retryButton.setOnClickListener { loadState() }
@@ -58,7 +70,7 @@ class CompanionActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        registerThemeObserver()
+        registerObservers()
     }
 
     override fun onResume() {
@@ -67,33 +79,45 @@ class CompanionActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        unregisterThemeObserver()
+        unregisterObservers()
+        reloadJob?.cancel()
+        reloadJob = null
         super.onStop()
     }
 
-    private fun registerThemeObserver() {
-        if (themeObserverRegistered) return
+    private fun reloadObserver(): ContentObserver =
+        object : ContentObserver(mainHandler) {
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                scheduleReload()
+            }
+        }
+
+    private fun registerObservers() {
+        if (observersRegistered) return
         try {
-            contentResolver.registerContentObserver(
-                MainAppContract.themeUri,
-                false,
-                themeObserver,
-            )
-            themeObserverRegistered = true
+            observerUris.forEach { (uri, observer) ->
+                contentResolver.registerContentObserver(uri, false, observer)
+            }
+            observersRegistered = true
         } catch (_: Exception) {
-            // A missing provider or a signature mismatch must not break startup.
-            themeObserverRegistered = false
+            observersRegistered = false
         }
     }
 
-    private fun unregisterThemeObserver() {
-        if (!themeObserverRegistered) return
-        try {
-            contentResolver.unregisterContentObserver(themeObserver)
-        } catch (_: Exception) {
-            // Ignore provider teardown races.
+    private fun unregisterObservers() {
+        if (!observersRegistered) return
+        observerUris.forEach { (_, observer) ->
+            runCatching { contentResolver.unregisterContentObserver(observer) }
         }
-        themeObserverRegistered = false
+        observersRegistered = false
+    }
+
+    private fun scheduleReload() {
+        reloadJob?.cancel()
+        reloadJob = lifecycleScope.launch {
+            delay(RELOAD_DEBOUNCE_MS)
+            loadState()
+        }
     }
 
     private fun loadState() {
@@ -106,29 +130,16 @@ class CompanionActivity : AppCompatActivity() {
         binding.errorGroup.isVisible = false
 
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val state = todoResolver.loadConnection()
-                val theme = if (state is CompanionConnectionState.Connected ||
-                    state == CompanionConnectionState.Empty
-                ) {
-                    runCatching { todoResolver.queryTheme() }
-                        .getOrDefault(CompanionThemeMode.UNKNOWN)
-                } else {
-                    CompanionThemeMode.UNKNOWN
-                }
-                state to theme
-            }
+            val state = withContext(Dispatchers.IO) { resolver.loadState() }
             if (isFinishing || isDestroyed) return@launch
-            render(result.first, result.second)
+            render(state)
         }
     }
 
-    private fun render(state: CompanionConnectionState, theme: CompanionThemeMode) {
+    private fun render(state: MainDataState) {
         binding.progress.isVisible = false
-        binding.themeValue.setText(theme.labelRes)
-
         when (state) {
-            CompanionConnectionState.MainNotInstalled -> {
+            MainDataState.MainNotInstalled -> {
                 currentTodos = emptyList()
                 binding.statusTitle.setText(R.string.companion_error_not_installed_title)
                 binding.statusDetail.setText(R.string.companion_error_not_installed_detail)
@@ -139,7 +150,7 @@ class CompanionActivity : AppCompatActivity() {
                 )
             }
 
-            CompanionConnectionState.PermissionDenied -> {
+            MainDataState.PermissionDenied -> {
                 currentTodos = emptyList()
                 binding.statusTitle.setText(R.string.companion_error_permission_title)
                 binding.statusDetail.setText(R.string.companion_error_permission_detail)
@@ -150,21 +161,21 @@ class CompanionActivity : AppCompatActivity() {
                 )
             }
 
-            CompanionConnectionState.Empty -> {
+            is MainDataState.Empty -> {
                 currentTodos = emptyList()
                 binding.statusTitle.setText(R.string.companion_error_empty_title)
                 binding.statusDetail.setText(R.string.companion_error_empty_detail)
-                showConnected(theme, empty = true)
+                showConnected(state.weather, state.theme, state.collaboration, empty = true)
             }
 
-            is CompanionConnectionState.Connected -> {
+            is MainDataState.Connected -> {
                 currentTodos = state.todos
                 binding.statusTitle.setText(R.string.companion_status_connected)
                 binding.statusDetail.setText(R.string.companion_status_connected_detail)
-                showConnected(theme, empty = false)
+                showConnected(state.weather, state.theme, state.collaboration, empty = false)
             }
 
-            CompanionConnectionState.Error -> {
+            MainDataState.Error -> {
                 currentTodos = emptyList()
                 binding.statusTitle.setText(R.string.companion_error_generic_title)
                 binding.statusDetail.setText(R.string.companion_error_generic_detail)
@@ -175,18 +186,37 @@ class CompanionActivity : AppCompatActivity() {
                 )
             }
         }
-
-        if (state is CompanionConnectionState.Connected ||
-            state == CompanionConnectionState.Empty
-        ) {
-            applyTheme(theme)
-        }
     }
 
-    private fun showConnected(theme: CompanionThemeMode, empty: Boolean) {
+    private fun showConnected(
+        weather: CompanionWeather?,
+        theme: CompanionThemeMode,
+        collaboration: CompanionCollaboration?,
+        empty: Boolean,
+    ) {
         binding.statusTitle.isVisible = true
         binding.statusDetail.isVisible = true
         binding.themeValue.setText(theme.labelRes)
+        binding.weatherValue.text = if (weather == null) {
+            getString(R.string.companion_weather_missing)
+        } else {
+            getString(
+                R.string.companion_weather_value,
+                weather.city,
+                weather.condition,
+                weather.temperatureC,
+            )
+        }
+        binding.collaborationValue.text = if (collaboration == null) {
+            getString(R.string.companion_collaboration_missing)
+        } else {
+            getString(
+                R.string.companion_collaboration_value,
+                collaboration.percent,
+                collaboration.completed,
+                collaboration.total,
+            )
+        }
         binding.connectedGroup.isVisible = true
         binding.errorGroup.isVisible = false
         binding.todoCountValue.text = getString(
@@ -207,6 +237,7 @@ class CompanionActivity : AppCompatActivity() {
 
         binding.addTodoButton.isEnabled = true
         binding.completeAllButton.isEnabled = currentTodos.any { !it.isCompleted } && !empty
+        applyTheme(theme)
     }
 
     private fun showError(title: Int, detail: Int, canOpenMain: Boolean) {
@@ -238,7 +269,7 @@ class CompanionActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    todoResolver.insertTodo(
+                    resolver.insertTodo(
                         title = sampleTitle,
                         content = "由拾光贴士通过 ContentResolver 写入主应用",
                     )
@@ -254,9 +285,7 @@ class CompanionActivity : AppCompatActivity() {
                     ).show()
                     loadState()
                 },
-                onFailure = { error ->
-                    showOperationError(error)
-                },
+                onFailure = { error -> showOperationError(error) },
             )
         }
     }
@@ -272,7 +301,7 @@ class CompanionActivity : AppCompatActivity() {
             val completed = withContext(Dispatchers.IO) {
                 pending.count { todo ->
                     runCatching {
-                        todoResolver.updateTodoCompletion(todo.id, completed = true)
+                        resolver.updateTodoCompletion(todo.id, completed = true)
                     }.getOrDefault(0) > 0
                 }
             }
@@ -299,5 +328,9 @@ class CompanionActivity : AppCompatActivity() {
             Toast.LENGTH_LONG,
         ).show()
         loadState()
+    }
+
+    private companion object {
+        const val RELOAD_DEBOUNCE_MS = 200L
     }
 }

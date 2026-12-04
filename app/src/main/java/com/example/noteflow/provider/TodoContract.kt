@@ -20,10 +20,29 @@ object TodoContract {
 
     const val PATH_TODOS = "todos"
     const val PATH_THEME = "theme"
+    const val PATH_WEATHER = "weather"
+    const val PATH_COLLABORATION = "collaboration"
     const val QUERY_COMPLETED = "completed"
 
     const val COLUMN_THEME_MODE = "mode"
     const val COLUMN_THEME_IS_DARK = "is_dark"
+
+    const val COLUMN_WEATHER_CITY = "city"
+    const val COLUMN_WEATHER_CONDITION = "condition"
+    const val COLUMN_WEATHER_TEMPERATURE = "temperature_c"
+    const val COLUMN_WEATHER_HUMIDITY = "humidity"
+    const val COLUMN_WEATHER_HIGH = "high_c"
+    const val COLUMN_WEATHER_LOW = "low_c"
+    const val COLUMN_WEATHER_FORECAST = "forecast"
+    const val COLUMN_WEATHER_SUMMARY = "summary"
+    const val COLUMN_WEATHER_SOURCE = "source"
+    const val COLUMN_WEATHER_UPDATED_AT = "updated_at"
+
+    const val COLUMN_COLLAB_TOTAL = "total"
+    const val COLUMN_COLLAB_COMPLETED = "completed"
+    const val COLUMN_COLLAB_PERCENT = "percent"
+    const val COLUMN_COLLAB_LABEL = "label"
+    const val COLUMN_COLLAB_UPDATED_AT = "updated_at"
 
     const val COLUMN_TITLE = "title"
     const val COLUMN_CONTENT = "content"
@@ -40,6 +59,8 @@ object TodoContract {
 
     val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_TODOS")
     val THEME_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_THEME")
+    val WEATHER_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_WEATHER")
+    val COLLABORATION_URI: Uri = Uri.parse("content://$AUTHORITY/$PATH_COLLABORATION")
 
     val MIME_TYPE_DIR: String = "vnd.android.cursor.dir/vnd.$AUTHORITY.todo"
     val MIME_TYPE_ITEM: String = "vnd.android.cursor.item/vnd.$AUTHORITY.todo"

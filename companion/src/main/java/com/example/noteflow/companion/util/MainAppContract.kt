@@ -16,6 +16,8 @@ object MainAppContract {
 
     val todosUri: Uri = Uri.parse("content://$todoAuthority/todos")
     val themeUri: Uri = Uri.parse("content://$todoAuthority/theme")
+    val weatherUri: Uri = Uri.parse("content://$todoAuthority/weather")
+    val collaborationUri: Uri = Uri.parse("content://$todoAuthority/collaboration")
 
     const val TODO_LIST_DEEP_LINK = "todo://app/list"
     const val TODO_ADD_DEEP_LINK = "todo://app/add"

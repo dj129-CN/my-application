@@ -10,10 +10,12 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.BaseColumns
 import com.example.noteflow.data.local.AppDatabase
+import com.example.noteflow.data.local.CollaborationSnapshotStore
 import com.example.noteflow.data.local.TodoEntity
 import com.example.noteflow.data.model.TodoPriority
 import com.example.noteflow.util.ThemeMode
 import com.example.noteflow.util.ThemePreferences
+import com.example.noteflow.util.WeatherStore
 import com.example.noteflow.widget.CompanionBridge
 import com.example.noteflow.widget.WidgetDataChangeReceiver
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,8 @@ class TodoContentProvider : ContentProvider() {
         addURI(TodoContract.AUTHORITY, TodoContract.PATH_TODOS, MATCH_TODOS)
         addURI(TodoContract.AUTHORITY, "${TodoContract.PATH_TODOS}/#", MATCH_TODO)
         addURI(TodoContract.AUTHORITY, TodoContract.PATH_THEME, MATCH_THEME)
+        addURI(TodoContract.AUTHORITY, TodoContract.PATH_WEATHER, MATCH_WEATHER)
+        addURI(TodoContract.AUTHORITY, TodoContract.PATH_COLLABORATION, MATCH_COLLABORATION)
     }
 
     override fun onCreate(): Boolean {
@@ -57,6 +61,22 @@ class TodoContentProvider : ContentProvider() {
                 cursor.setNotificationUri(
                     contextOrThrow().contentResolver,
                     TodoContract.THEME_URI,
+                )
+            }
+        }
+        if (match == MATCH_WEATHER) {
+            return buildWeatherCursor(projection).also { cursor ->
+                cursor.setNotificationUri(
+                    contextOrThrow().contentResolver,
+                    TodoContract.WEATHER_URI,
+                )
+            }
+        }
+        if (match == MATCH_COLLABORATION) {
+            return buildCollaborationCursor(projection).also { cursor ->
+                cursor.setNotificationUri(
+                    contextOrThrow().contentResolver,
+                    TodoContract.COLLABORATION_URI,
                 )
             }
         }
@@ -87,6 +107,9 @@ class TodoContentProvider : ContentProvider() {
         MATCH_TODOS -> TodoContract.MIME_TYPE_DIR
         MATCH_TODO -> TodoContract.MIME_TYPE_ITEM
         MATCH_THEME -> "vnd.android.cursor.item/vnd.${TodoContract.AUTHORITY}.theme"
+        MATCH_WEATHER -> "vnd.android.cursor.item/vnd.${TodoContract.AUTHORITY}.weather"
+        MATCH_COLLABORATION ->
+            "vnd.android.cursor.item/vnd.${TodoContract.AUTHORITY}.collaboration"
         else -> null
     }
 
@@ -174,6 +197,66 @@ class TodoContentProvider : ContentProvider() {
             notifyChanged(uri)
         }
         return rows
+    }
+
+    private fun buildWeatherCursor(projection: Array<out String>?): Cursor {
+        val columns = projection ?: arrayOf(
+            TodoContract.COLUMN_WEATHER_CITY,
+            TodoContract.COLUMN_WEATHER_CONDITION,
+            TodoContract.COLUMN_WEATHER_TEMPERATURE,
+            TodoContract.COLUMN_WEATHER_HUMIDITY,
+            TodoContract.COLUMN_WEATHER_HIGH,
+            TodoContract.COLUMN_WEATHER_LOW,
+            TodoContract.COLUMN_WEATHER_FORECAST,
+            TodoContract.COLUMN_WEATHER_SUMMARY,
+            TodoContract.COLUMN_WEATHER_SOURCE,
+            TodoContract.COLUMN_WEATHER_UPDATED_AT,
+        )
+        val weather = WeatherStore.snapshot(contextOrThrow())
+        val cursor = MatrixCursor(columns)
+        cursor.addRow(
+            columns.map { column ->
+                when (column) {
+                    TodoContract.COLUMN_WEATHER_CITY -> weather.city
+                    TodoContract.COLUMN_WEATHER_CONDITION -> weather.condition
+                    TodoContract.COLUMN_WEATHER_TEMPERATURE -> weather.temperatureC
+                    TodoContract.COLUMN_WEATHER_HUMIDITY -> weather.humidity
+                    TodoContract.COLUMN_WEATHER_HIGH -> weather.highC
+                    TodoContract.COLUMN_WEATHER_LOW -> weather.lowC
+                    TodoContract.COLUMN_WEATHER_FORECAST -> weather.forecast
+                    TodoContract.COLUMN_WEATHER_SUMMARY -> weather.summary
+                    TodoContract.COLUMN_WEATHER_SOURCE -> weather.source
+                    TodoContract.COLUMN_WEATHER_UPDATED_AT -> weather.updatedAt
+                    else -> throw IllegalArgumentException("Unknown weather column: $column")
+                }
+            }.toTypedArray(),
+        )
+        return cursor
+    }
+
+    private fun buildCollaborationCursor(projection: Array<out String>?): Cursor {
+        val columns = projection ?: arrayOf(
+            TodoContract.COLUMN_COLLAB_TOTAL,
+            TodoContract.COLUMN_COLLAB_COMPLETED,
+            TodoContract.COLUMN_COLLAB_PERCENT,
+            TodoContract.COLUMN_COLLAB_LABEL,
+            TodoContract.COLUMN_COLLAB_UPDATED_AT,
+        )
+        val snapshot = CollaborationSnapshotStore(contextOrThrow()).snapshot()
+        val cursor = MatrixCursor(columns)
+        cursor.addRow(
+            columns.map { column ->
+                when (column) {
+                    TodoContract.COLUMN_COLLAB_TOTAL -> snapshot.total
+                    TodoContract.COLUMN_COLLAB_COMPLETED -> snapshot.completed
+                    TodoContract.COLUMN_COLLAB_PERCENT -> snapshot.percent
+                    TodoContract.COLUMN_COLLAB_LABEL -> snapshot.label
+                    TodoContract.COLUMN_COLLAB_UPDATED_AT -> snapshot.updatedAt
+                    else -> throw IllegalArgumentException("Unknown collaboration column: $column")
+                }
+            }.toTypedArray(),
+        )
+        return cursor
     }
 
     private fun buildThemeCursor(projection: Array<out String>?): Cursor {
@@ -282,10 +365,20 @@ class TodoContentProvider : ContentProvider() {
         private const val MATCH_TODOS = 1
         private const val MATCH_TODO = 2
         private const val MATCH_THEME = 3
+        private const val MATCH_WEATHER = 4
+        private const val MATCH_COLLABORATION = 5
 
         /** Notify companion clients that the main app theme configuration changed. */
         fun notifyThemeChanged(context: Context) {
             context.contentResolver.notifyChange(TodoContract.THEME_URI, null)
+        }
+
+        fun notifyWeatherChanged(context: Context) {
+            context.contentResolver.notifyChange(TodoContract.WEATHER_URI, null)
+        }
+
+        fun notifyCollaborationChanged(context: Context) {
+            context.contentResolver.notifyChange(TodoContract.COLLABORATION_URI, null)
         }
     }
 }
